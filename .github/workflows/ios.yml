@@ -1,0 +1,73 @@
+name: iOS (App Store Connect / TestFlight)
+on:
+  push:
+    branches: [main]
+    paths: ['store/TETIK-IOS']
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Sürüm adı (ör. 1.0.0)"
+        default: "1.0.0"
+env:
+  ASC_KEY_ID: DJSHKK6T3P
+  ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
+  APPLE_TEAM_ID: 4UFRQ97N4C
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Görüş adresini yaz (repo değişkeni FEEDBACK_MAIL)
+        env: { FM: "${{ vars.FEEDBACK_MAIL }}" }
+        run: printf "window.FEEDBACK_MAIL='%s';\n" "$FM" > www/iletisim.js
+      - name: Yayın öncesi kontrol (main dalı, özellikler eksiksiz, sürüm geri gitmiyor)
+        env: { SURUM: "${{ inputs.version_name || '1.0.0' }}" }
+        run: bash araclar/yayin-kontrol.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Xcode 26 seç
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: App Store Connect anahtarı
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          mkdir -p ~/private_keys
+          printf '%s' "$P8" > ~/private_keys/AuthKey_${{ env.ASC_KEY_ID }}.p8
+      - name: Arşivle
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/Denge.xcarchive \
+            DEVELOPMENT_TEAM=${{ env.APPLE_TEAM_ID }} CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=${{ inputs.version_name || '1.0.0' }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            archive > $RUNNER_TEMP/arsiv.log 2>&1 || {
+              grep -E 'error:|error |No Account|No profiles|requires a provisioning|bundle identifier' $RUNNER_TEMP/arsiv.log | sort -u | head -15 | while IFS= read -r l; do echo "::error::$l"; done
+              tail -5 $RUNNER_TEMP/arsiv.log | while IFS= read -r l; do echo "::warning::$l"; done
+              exit 1; }
+      - name: App Store Connect'e yükle
+        run: |
+          cat > $RUNNER_TEMP/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${{ env.APPLE_TEAM_ID }}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/Denge.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${{ env.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ env.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ env.ASC_ISSUER_ID }} > $RUNNER_TEMP/export.log 2>&1 || {
+              grep -iE 'error|fail|No App|not found|provision|certificate' $RUNNER_TEMP/export.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+              tail -8 $RUNNER_TEMP/export.log | while IFS= read -r l; do echo "::warning::$l"; done
+              exit 1; }
+          tail -3 $RUNNER_TEMP/export.log
