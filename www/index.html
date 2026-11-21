@@ -419,8 +419,8 @@ function vMenu(){const P=S.profile;const free=U.menuTab==="free";
  <div class="row" style="justify-content:center;margin-top:10px">${needFull()?`<button class="btn o sm" id="bFull" onclick="openFull()">★ ${L("Tam Sürüm","Full Version")}</button>`:""}<button class="btn sm" id="bHelp" onclick="openHelp()">❔ ${L("Nasıl kullanılır","How to use")}</button><button class="btn sm" id="bShare" onclick="shareApp()">📣 ${L("Arkadaşına öner","Recommend")}</button><button class="btn sm" onclick="U.screen='lang';render()">🌐 ${L("Dil","Language")}</button></div></div>
  <div class="sig"><b>Bir Mr. Anduv! yapımıdır.</b></div></div>`;}
 function lastTab(){try{const t=localStorage.getItem(LS+".tab");if(TABS.some(x=>x[0]===t))return t;}catch(e){}return "ov";}
-function startFree(){S.mode="free";save();U.screen="app";U.tab=lastTab();render();setTimeout(()=>coachTick(U.tab),400);}
-function startProg(){if(needProg(startProg))return;S.mode="prog";save();U.screen="app";U.tab=lastTab();render();}
+function startFree(){S.mode="free";save();U.screen="app";U.tab=lastTab();render();setTimeout(()=>coachTick(U.tab),400);setTimeout(notifIntro,1500);}
+function startProg(){if(needProg(startProg))return;S.mode="prog";save();U.screen="app";U.tab=lastTab();render();setTimeout(()=>coachTick(U.tab),400);setTimeout(notifIntro,1500);}
 function newProfile(){if(needProg(newProfile))return;U.draft={name:"",sex:"f",age:"",height:"",weight:"",targetW:"",waist:"",job:"desk",goal:"lose",rate:0.5,preg:"no",diet:"all",conds:[],allergies:[],allergyOther:"",dislikes:"",stepGoal:8000,alcohol:false};U.onb=0;U.screen="onb";render();}
 function editProfile(){if(needProg(editProfile))return;U.draft=JSON.parse(JSON.stringify(S.profile||{}));if(!U.draft.sex)return newProfile();U.onb=0;U.screen="onb";render();}
 
@@ -475,7 +475,7 @@ function finishOnb(){const first=!S.profile;const P=normDraft(U.draft);S.profile
  const T=targets();
  if(first)pushMsg("🥗",L("Beslenme Koçu","Nutrition Coach"),L("Programın başladı!","Your program has started!"),L(`Hoş geldin ${P.name||""}! Günlük hedefin ${T.kcal} kcal; ${T.p} g protein, ${(T.water/1000).toFixed(1)} L su ve ${P.stepGoal} adım. Öğünlerinin fotoğrafını at, gerisini birlikte hesaplayalım. Her akşam 'Devam'a basarak gün raporunu al.`,`Welcome ${P.name||""}! Your daily target is ${T.kcal} kcal, ${T.p} g protein, ${(T.water/1000).toFixed(1)} L water and ${P.stepGoal} steps. Snap your meals and we'll do the math. Press 'Continue' each evening for your day report.`));
  else pushMsg("⚙️",L("Sistem","System"),L("Profil güncellendi","Profile updated"),L(`Yeni günlük hedefin: ${T.kcal} kcal.`,`New daily target: ${T.kcal} kcal.`));
- save();U.screen="app";U.tab="ov";render();}
+ save();U.screen="app";U.tab="ov";render();setTimeout(notifIntro,1500);scheduleNotifs();}
 function pushMsg(av,from,title,body,extra={}){S.inbox.unshift(Object.assign({id:uid(),ts:Date.now(),av,from,title,body,read:false},extra));if(S.inbox.length>80)S.inbox.length=80;}
 function upsertLog(kind,d,obj){const a=S.hlog[kind];const i=a.findIndex(x=>x.d===d&&kind!=="bp");const o=Object.assign({d,id:uid()},obj);if(i>=0&&kind!=="bp")a[i]=o;else a.push(o);a.sort((x,y)=>x.d<y.d?-1:1);if(a.length>200)a.splice(0,a.length-200);}
 
@@ -608,7 +608,7 @@ function vWater(){const d=day(U.date),wt=waterTarget(U.date);const cups=[[150,"�
  <div class="row" style="margin-top:10px"><input id="wc" type="number" placeholder="ml" style="width:100px"><button class="btn p" onclick="addWater(+document.getElementById('wc').value||0)">${L("Ekle","Add")}</button><button class="btn" onclick="undoWater()">↶ ${L("Sonuncuyu geri al","Undo last")}</button></div>
  <div class="small muted" style="margin-top:8px">${L("Hedef: kilo başına ~30 ml (EFSA referansına göre en az 1,6 L kadın / 2,0 L erkek), egzersiz saati başına +500 ml.","Target: ~30 ml per kg (EFSA-based minimum 1.6 L women / 2.0 L men), +500 ml per hour of exercise.")}</div>`)}</div>
  ${panel(L("Bugünün kayıtları","Today's log"),d.wlog.length?`<table class="fm">${[...d.wlog].reverse().map(w=>`<tr><td>${new Date(w.t).toLocaleTimeString(S.lang==="en"?"en-GB":"tr-TR",{hour:"2-digit",minute:"2-digit"})}</td><td class="num">${w.ml} ml</td></tr>`).join("")}</table>`:`<div class="empty">${L("Henüz su kaydı yok","No water yet")}</div>`)}`;}
-function addWater(ml){if(!(ml>0))return;const d=day(U.date);d.water+=ml;d.wlog.push({t:Date.now(),ml});save(U.date);render();toast(`💧 +${ml} ml`);}
+function addWater(ml){if(!(ml>0))return;const d=day(U.date);const was=d.water;d.water+=ml;d.wlog.push({t:Date.now(),ml});save(U.date);render();if(U.date===dk(new Date())&&was<waterTarget(U.date)&&d.water>=waterTarget(U.date)){scheduleNotifs();toast(L("💧 Günün su hedefi tamam! Bugünkü hatırlatıcılar sustu.","💧 Water goal reached! Today's reminders are off."));return;}toast(`💧 +${ml} ml`);}
 function undoWater(){const d=day(U.date);const l=d.wlog.pop();if(l){d.water=Math.max(0,d.water-l.ml);save(U.date);render();}}
 
 /* ---------- hareket ---------- */
@@ -750,7 +750,7 @@ function vProf(){const P=S.profile;const T=targets();
  <div class="info">${L("Bu uygulama tıbbi tavsiye yerine geçmez. Hamilelik, kronik hastalık veya ilaç kullanımında diyetini doktorunla planla.","This app isn't medical advice. With pregnancy, chronic illness or medication, plan your diet with your doctor.")}</div>
  <div class="row" style="margin-top:10px">${CAP()?`<button class="btn" id="setRate" onclick="rateNow()">★ ${L("Puan ver","Rate")}</button>`:`<span id="setRate"></span>`}<button class="btn" id="setFeed" onclick="feedback()">✉ ${L("Bize yaz","Write to us")}</button><button class="btn" id="sShare" onclick="shareApp()">📣 ${L("Arkadaşına öner","Recommend")}</button><button class="btn" onclick="openHelp()">❔ ${L("Nasıl kullanılır","How to use")}</button></div>
  ${PAID()?`<div class="row" style="margin-top:8px">${S.full?`<span class="chip grn">★ ${L("Tam Sürüm açık","Full Version active")}</span>`:`<button class="btn o" id="setBuy" onclick="openFull()">★ ${L("Tam Sürüm","Full Version")}</button>`}<button class="btn" id="setRestore" onclick="restorePurchases(true)">↻ ${L("Satın alımları geri yükle","Restore purchases")}</button></div>`:`<span id="setRestore"></span>`}
- <div class="row" style="margin-top:8px"><button class="btn x" id="setErase" onclick="resetAsk()">🗑 ${L("Verilerimi sil","Delete my data")}</button><span class="small muted" style="margin-left:auto">${L("Sürüm","Version")} ${VERSION}</span></div>`)}</div>`;}
+ <div class="row" style="margin-top:8px"><button class="btn x" id="setErase" onclick="resetAsk()">🗑 ${L("Verilerimi sil","Delete my data")}</button><span class="small muted" style="margin-left:auto">${L("Sürüm","Version")} ${VERSION}</span></div>`)}</div>${notifPanel()}`;}
 function resetAsk(){openModal(L("Tüm verileri sil","Delete all data"),`<p>${L("Profil, öğünler, kilo ve sağlık kayıtlarının hepsi silinecek. Bu geri alınamaz.","Profile, meals, weight and health logs will all be deleted. This can't be undone.")}</p><div class="row"><button class="btn" onclick="closeModal()">${L("Vazgeç","Cancel")}</button><button class="btn" style="background:linear-gradient(#e2574c,#9b1d14);color:#fff;border-color:#6b120c" onclick="doReset()">${L("Evet, sil","Yes, delete")}</button></div>`);}
 async function doReset(){const keys=Object.keys(S.days);const lang=S.lang;S={lang,mode:null,profile:null,days:{},weights:[],inbox:[],plan:null,hlog:{bp:[],glu:[],sleep:[],waist:[]},updatedAt:Date.now()};try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}
  if(DB&&UID){const col=DB.collection("data/users/"+UID);for(const k of keys){try{await col.doc("d-"+k).delete();}catch(e){}}try{await col.doc("main").set(mainPayload());}catch(e){}}
@@ -810,6 +810,53 @@ function openHelp(){openModal("❔ "+L("Nasıl kullanılır","How to use"),`<tab
  <div class="small muted" style="margin-top:8px">${L("Klavye: ← → ya da A / D ile gün değiştir, Enter ile Devam.","Keyboard: ← → or A / D to change day, Enter for Continue.")}</div>
  <button class="btn" style="margin-top:10px" onclick="try{localStorage.removeItem(LS+'.tips')}catch(e){};closeModal();coachTick(U.tab)">↺ ${L("Rehberi baştan göster","Show the guide again")}</button>`);}
 addEventListener("keydown",e=>{if(U.screen!=="app"||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||""))return;if(["ArrowLeft","KeyA"].includes(e.code))shiftDate(-1);if(["ArrowRight",'KeyD'].includes(e.code))shiftDate(1);if(e.code==="Enter")devam();if(e.code==="Escape")closeModal();});
+
+/* ================= HATIRLATICILAR: su + motivasyon (yerel bildirim, @capacitor/local-notifications, ücretsiz/açık kaynak) =================
+ iOS en fazla 64 bekleyen bildirim tutar: önümüzdeki 6 gün için tek seferlik bildirimler kurulur, uygulama her açıldığında yenilenir.
+ Günün su hedefi tamamlanınca o günün kalan su hatırlatıcıları iptal edilir. */
+const NOTIF_DEF={water:true,wEvery:2,wFrom:9,wTo:21,moti:true,mHour:11};
+function NS(){S.notif=Object.assign({},NOTIF_DEF,S.notif||{});return S.notif;}
+const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+const WATER_MSG=[["Bir bardak su vakti 💧","Vücudun teşekkür edecek. Bir bardak su iç, Denge'ye ekle."],["Su molası 💧","Masadan kalk, bir bardak su iç; zihnin de tazelensin."],["Susuzluk açlık gibi hissedilebilir","Atıştırmadan önce bir bardak su dene."],["Hedefe bir bardak daha yaklaş 💧","Su şişeni doldurma zamanı."],["Küçük yudum, büyük fark","Gün içine yayılan su, enerjini dengede tutar."],["Su içtin mi? 💧","İçtiysen Denge'de işaretle, içmediysen tam zamanı."],["Bir bardak su = bir adım","Bugünkü su hedefin seni bekliyor."]];
+const WATER_MSG_EN=[["Time for a glass of water 💧","Your body will thank you. Drink a glass and log it."],["Water break 💧","Stand up, drink a glass of water, refresh your mind."],["Thirst can feel like hunger","Try a glass of water before snacking."],["One glass closer 💧","Time to refill your bottle."],["Small sips, big difference","Water spread through the day keeps your energy steady."],["Had water yet? 💧","Log it in Denge — or drink one now."],["One glass = one step","Today's water goal is waiting."]];
+const MOTI_MSG=[["Bugün de buradasın 🌱","Mükemmel gün yok, istikrarlı gün var. Bugünün ilk öğününü ekle."],["Küçük adımlar","Haftada yarım kilo, bir yılda 26 kilo eder. Acele yok, devam var."],["Tabağını renklendir 🥗","Bugün öğünlerinden birine bir avuç sebze ekle."],["Yürüyüş zamanı 👟","10 dakikalık bir yürüyüş bile günün dengesini değiştirir."],["Dün dünde kaldı","Dün nasıl geçtiyse geçti; bugün yeni bir maç."],["Protein unutulmasın","Yumurta, yoğurt, baklagil ya da tavuk: tok tutar, kası korur."],["Kendine iyi davran 💛","Hedefin ceza değil, kendine gösterdiğin özen."],["Akşam Devam'a bas","Gün sonunda raporuna bak, yarının planını kur."],["Uyku da diyetin parçası 🌙","7–9 saat uyku iştahı ve enerjiyi dengeler."],["Yavaş ye","Doyduğunu fark etmek 20 dakika sürer; çatalı ara ara bırak."],["Tartı her şey değil","Bel ölçün, enerjin ve uykun da ilerlemeni gösterir."],["Merdiveni seç 🏃","Bugün bir kez asansör yerine merdiven."],["Seninle gurur duyuyoruz","Buraya kadar gelen her gün sayılır. Devam!"],["Hafta sonu da hafta","Keyif yap ama tabağını yine Denge'ye ekle."]];
+const MOTI_MSG_EN=[["You're here again 🌱","No perfect days, just consistent ones. Log your first meal."],["Small steps","Half a kilo a week is 26 kilos a year. No rush, just keep going."],["Color your plate 🥗","Add a handful of vegetables to one meal today."],["Walk time 👟","Even a 10-minute walk shifts the day's balance."],["Yesterday is done","Whatever happened yesterday, today is a new match."],["Don't forget protein","Eggs, yogurt, legumes or chicken: keeps you full, protects muscle."],["Be kind to yourself 💛","Your goal isn't a punishment; it's self-care."],["Press Continue tonight","Check your day report and plan tomorrow."],["Sleep is part of the diet 🌙","7–9 hours of sleep balances appetite and energy."],["Eat slowly","It takes 20 minutes to feel full; put your fork down now and then."],["The scale isn't everything","Waist, energy and sleep show progress too."],["Take the stairs 🏃","Once today, stairs instead of the lift."],["Proud of you","Every day you showed up counts. Keep going!"],["Weekends are days too","Enjoy, but still log your plate in Denge."]];
+function hashDay(k){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return h;}
+function buildNotifs(){const N=NS(),out=[];const now=new Date();const today=dk(now);const nm=S.profile&&S.profile.name?S.profile.name.split(" ")[0]:"";
+ for(let d=0;d<6;d++){const k=addDays(today,d);const base=pd(k);const h=hashDay(k);
+  if(N.water){const done=d===0&&day(today).water>=waterTarget(today);if(!done){const W=S.lang==="en"?WATER_MSG_EN:WATER_MSG;let i=0;
+   for(let t=N.wFrom;t<=N.wTo+0.01;t+=N.wEvery){const at=new Date(base);at.setHours(Math.floor(t),Math.round((t%1)*60),0,0);if(at<=now)continue;const m=W[(h+i)%W.length];i++;
+    out.push({id:100000+d*100+i,title:m[0],body:m[1],schedule:{at,allowWhileIdle:true},extra:{kind:"water",d:k}});}}}
+  if(N.moti){const M=S.lang==="en"?MOTI_MSG_EN:MOTI_MSG;const m=M[(h>>3)%M.length];const at=new Date(base);at.setHours(N.mHour,(h%4)*10,0,0);
+   if(at>now)out.push({id:200000+d,title:(nm&&d%2===0?nm+", ":"")+m[0],body:m[1],schedule:{at,allowWhileIdle:true},extra:{kind:"moti",d:k}});}}
+ return out.slice(0,60);}
+let notifBusy=false;
+async function scheduleNotifs(){const P=LN();if(!P||!CAP()||notifBusy)return;notifBusy=true;
+ try{const pend=await P.getPending();if(pend&&pend.notifications&&pend.notifications.length)await P.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+  const N=NS();if(!N.water&&!N.moti)return;const perm=await P.checkPermissions();if(perm.display!=="granted")return;
+  const list=buildNotifs();if(list.length)await P.schedule({notifications:list});}
+ catch(e){}finally{notifBusy=false;}}
+async function askNotifs(){const P=LN();if(!P||!CAP()){toast(L("Bildirimler mağaza sürümünde çalışır","Notifications work in the store app"));return false;}
+ try{let perm=await P.checkPermissions();if(perm.display!=="granted")perm=await P.requestPermissions();S.notifAsked=1;save();
+  if(perm.display==="granted"){await scheduleNotifs();toast(L("Hatırlatıcılar açık 🔔","Reminders on 🔔"));render();return true;}
+  toast(L("İzin verilmedi; Ayarlar → Bildirimler → Denge'den açabilirsin.","Not allowed; enable in Settings → Notifications → Denge."));return false;}catch(e){return false;}}
+function setNotif(k,v){NS()[k]=v;save();scheduleNotifs();render();}
+function notifPanel(){const N=NS();const hrs=a=>Array.from({length:17},(_,i)=>i+6).map(h=>`<option value="${h}" ${h===a?"selected":""}>${String(h).padStart(2,"0")}:00</option>`).join("");
+ return panel("🔔 "+L("Hatırlatıcılar","Reminders"),`${CAP()?"":`<div class="info" style="margin:0 0 8px">${L("Bildirimler telefona kurulan mağaza sürümünde çalışır; burada ayarlarını hazırlayabilirsin.","Notifications run in the installed store app; you can set them up here.")}</div>`}
+ <label class="checks" style="display:block"><label><input type="checkbox" ${N.water?"checked":""} onchange="setNotif('water',this.checked)">💧 ${L("Su iç hatırlatıcıları","Drink water reminders")}</label></label>
+ <div class="g3" style="margin-top:6px"><div><label class="f">${L("Sıklık","Every")}</label><select onchange="setNotif('wEvery',+this.value)">${[1,1.5,2,3].map(v=>`<option value="${v}" ${v===N.wEvery?"selected":""}>${String(v).replace(".",",")} ${L("saatte bir","hours")}</option>`).join("")}</select></div>
+ <div><label class="f">${L("Başlangıç","From")}</label><select onchange="setNotif('wFrom',+this.value)">${hrs(N.wFrom)}</select></div><div><label class="f">${L("Bitiş","Until")}</label><select onchange="setNotif('wTo',+this.value)">${hrs(N.wTo)}</select></div></div>
+ <div class="small muted" style="margin-top:4px">${L("Günün su hedefi tamamlanınca o günün kalan hatırlatıcıları susar.","Once today's water goal is reached, the rest of today's reminders stop.")}</div>
+ <label class="checks" style="display:block;margin-top:10px"><label><input type="checkbox" ${N.moti?"checked":""} onchange="setNotif('moti',this.checked)">🌱 ${L("Günlük motivasyon mesajı","Daily motivation message")}</label></label>
+ <div style="max-width:200px"><label class="f">${L("Saat","Time")}</label><select onchange="setNotif('mHour',+this.value)">${hrs(N.mHour)}</select></div>
+ ${CAP()?`<button class="btn p" style="margin-top:10px" onclick="askNotifs()">🔔 ${L("Bildirim iznini kontrol et","Check notification permission")}</button>`:""}`);}
+function notifIntro(){if(!CAP()||S.notifAsked||!LN())return;S.notifAsked=1;save();
+ openModal("🔔 "+L("Hatırlatıcılar","Reminders"),`<p style="margin-top:0">${L("Gün içinde su içmeni hatırlatalım ve ara sıra motive edici bir mesaj gönderelim mi?","Shall we remind you to drink water during the day and send an encouraging note now and then?")}</p>
+ <ul style="margin:0 0 10px;padding-left:18px;line-height:1.6"><li>💧 ${L("09:00–21:00 arası 2 saatte bir su (ayarlanabilir)","Water every 2 hours, 09:00–21:00 (adjustable)")}</li><li>🌱 ${L("Günde bir motivasyon mesajı","One motivation message a day")}</li></ul>
+ <div class="row"><button class="btn g" onclick="closeModal();askNotifs()">${L("Evet, aç","Yes, turn on")}</button><button class="btn" onclick="closeModal();setNotif('water',false);setNotif('moti',false)">${L("Şimdi değil","Not now")}</button></div>
+ <div class="small muted" style="margin-top:8px">${L("Profil → Hatırlatıcılar'dan istediğin zaman değiştirebilirsin.","Change any time in Profile → Reminders.")}</div>`);}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")scheduleNotifs();});
+setTimeout(()=>{const P=LN();if(P&&CAP()){scheduleNotifs();try{P.addListener("localNotificationActionPerformed",a=>{const k=a&&a.notification&&a.notification.extra&&a.notification.extra.kind;if(U.screen==="app"&&k==="water")go("water");});}catch(e){}}},1500);
 
 /* ---------- başlat ---------- */
 render();initAI();initCloud();
