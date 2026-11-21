@@ -1,3 +1,4 @@
+# Denge
 name: App Store Connect — Bundle ID kaydet
 # com.anduv.denge kimliğini Apple Developer hesabına kaydeder (zaten varsa dokunmaz).
 # Sonra App Store Connect → Uygulamalar → + Yeni Uygulama ekranında bu kimlik listede çıkar.
