@@ -97,3 +97,11 @@ Kervan Yolu'nun "İç Anadolu: temel betonu dökülecek. Ankraj kafesi gecikirse
 - Kişisel veri en aza indirilir: test kullanıcılarının e-postaları gibi bilgiler mümkünse GitHub Secrets'tan okunur.
 - Mağazalara (App Store, Google Play, Meta, Steam) verilen gizlilik/destek/pazarlama bağlantısı yine vitrin adresidir: `emreanduv.github.io/<ürün-adı>/…`; `github.com/emreanduv/<repo>/…` verilmez.
 - Public repolarda GitHub Actions (standart koşucular) ücretsizdir; Actions bütçesi derdi kalmaz.
+
+### Hukuk ve telif (Emre'nin kuralı, 4 Aralık 2026; bütün oyun ve uygulamalar)
+Telif, marka, kurum ya da kanunla başımızı belaya sokabilecek hiçbir şey girmez. Tek kaynak: emreanduv/emreanduv-tamga-yolu `evren/HUKUK.md` (kurallar + tarama tablosu); yeni risk görülünce önce oraya yazılır, sonra bütün repolara yayılır. Özet:
+- **Türk bayrağı** yalnız 2893 sayılı Kanun cetveli ölçüleriyle ve tek çizim fonksiyonuyla (örnek: emreanduv/kervan-yolu `index.html` → `turkBayragi()`, denetim `bayrak-denetimi.py`); elle çizilmez, yere konmaz, logoya/simgeye girmez. Devlet arması ve kurum amblemleri çizilmez; kurumlar yalnız yazıyla (JANDARMA, 112). İstiklal Marşı bestesi kullanılmaz (2028 sonuna kadar telifli).
+- **Atatürk** karikatürleştirilmez, sesi taklit edilmez, ona uydurma söz yazılmaz (5816); alıntı kaynaklı. Ayet/hadis yalnız kaynaklı meâl, kelimesi kelimesine; QuranEnc şartları.
+- **Marka, şirket, spor kurumu, başka oyun adı yok:** gerçek marka/logo/amblem, UEFA, FIFA, TFF, Süper Lig, Şampiyonlar Ligi, kulüp arması, "Kafa Topu" gibi başka oyunların adları oyun içinde, mağaza metninde ve anahtar kelimede kullanılmaz; şirketler isim bozma yöntemiyle, kupalar kurgu adla.
+- **Telif:** yalnız lisansı belli kaynak (OFL yazı tipi, MIT kütüphane, ODbL/CC0/CC BY veri, kendi çizimimiz, Emre'nin kendi şarkıları). İnternetten kaynaksız görsel, ses, model girmez.
+- **Yardım ekranında "Lisanslar ve kaynaklar"** bölümü (OpenStreetMap katkıcıları, yükseklik verisi, Wikidata/Vikikaynak, QuranEnc, OFL, MIT). Yayın öncesi kontrol bayrak çizimini, yasak adları ve bu bölümü arar.
