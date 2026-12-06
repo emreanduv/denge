@@ -1,5 +1,5 @@
 # Denge — Unity karşılığı: proje denetimi + WebGL derlemesi (game-ci).
-# Lisans: Emre'nin ücretsiz Unity Personal hesabı (GitHub Secrets: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD).
+# Lisans: Emre'nin ücretsiz Unity Personal hesabı; derleyici hesapla giriş yapar (GitHub Secrets: UNITY_EMAIL, UNITY_PASSWORD; UNITY_LICENSE yalnız varlık işareti).
 # Sırlar yoksa derleme adımları atlanır; iş kırmızıya düşmez.
 name: unity
 on:
@@ -36,23 +36,25 @@ jobs:
       - name: Disk aç
         if: steps.lisans.outputs.var == '1'
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-      - uses: actions/cache@v4
-        if: steps.lisans.outputs.var == '1'
-        with:
-          path: unity/Library
-          key: unity-lib-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}
-      - uses: game-ci/unity-builder@v4
+      - name: Unity ile derle (hesapla giriş; yeni lisans türü, seri numarası gerekmez)
         if: steps.lisans.outputs.var == '1'
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: unity
-          unityVersion: 6000.0.60f1
-          targetPlatform: ${{ (github.event.inputs.hedef == 'Android' && 'Android') || (github.event.inputs.hedef == 'Mac' && 'StandaloneOSX') || (github.event.inputs.hedef == 'Windows' && 'StandaloneWindows64') || 'WebGL' }}
-          buildMethod: Derle.${{ github.event.inputs.hedef || 'WebGL' }}
-          allowDirtyBuild: true
+          HEDEF: ${{ github.event.inputs.hedef || 'WebGL' }}
+        run: |
+          set -o pipefail
+          case "$HEDEF" in
+            Android) img=android; bt=Android;;
+            Mac) img=mac-mono; bt=StandaloneOSX;;
+            Windows) img=windows-mono; bt=StandaloneWindows64;;
+            *) img=webgl; bt=WebGL; HEDEF=WebGL;;
+          esac
+          V=$(sed -n 's/^m_EditorVersion: //p' unity/ProjectSettings/ProjectVersion.txt)
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/w" -w /w "unityci/editor:ubuntu-$V-$img-3" bash -c \
+            "unity-editor -batchmode -nographics -quit -logFile /dev/stdout -username \"\$UNITY_EMAIL\" -password \"\$UNITY_PASSWORD\" -projectPath unity -buildTarget $bt -executeMethod Derle.$HEDEF" \
+            2>&1 | tee unity-derleme.log | grep -E "Licensing::|Derleme|Build|error CS|Exception" | grep -v -i password | tail -60
+          test -d unity/build && find unity/build -maxdepth 2 | head
       - uses: actions/upload-artifact@v4
         if: steps.lisans.outputs.var == '1'
         with:
