@@ -1,0 +1,40 @@
+# Denge — Unreal Engine karşılığı: proje denetimi (her itişte) + paketleme (Unreal kurulu kendi koşucumuzda).
+# Paketleme yalnız repo değişkeni UNREAL_KOSUCU=var ise ve repoya bağlı self-hosted macOS koşucusu varsa çalışır.
+name: unreal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["unreal/**", ".github/workflows/unreal.yml"]
+concurrency:
+  group: unreal
+  cancel-in-progress: false
+permissions: { contents: read }
+jobs:
+  denetle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          p=$(ls unreal/*.uproject); python3 -c "import json,sys;d=json.load(open(sys.argv[1]));assert d['EngineAssociation']" "$p"
+          grep -q "Mr. Anduv!" unreal/Config/DefaultGame.ini
+          echo "Unreal projesi tamam: $p"
+          [ "${{ vars.UNREAL_KOSUCU }}" = "var" ] || echo "::notice::Paketleme için repo değişkeni UNREAL_KOSUCU=var ve self-hosted koşucu gerekir; şimdilik yalnız denetim."
+  paketle:
+    needs: denetle
+    if: vars.UNREAL_KOSUCU == 'var'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 240
+    env:
+      UE: /Users/Shared/Epic Games/UE_5.8
+    steps:
+      - uses: actions/checkout@v4
+        with: { clean: false }
+      - name: Paketle (Mac)
+        working-directory: unreal
+        run: |
+          set -o pipefail
+          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Denge.uproject" -platform=Mac -clientconfig=Shipping -cook -stage -package -pak -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output 2>&1 | tail -40
+      - uses: actions/upload-artifact@v4
+        with: { name: unreal-mac, path: unreal/out, retention-days: 14 }

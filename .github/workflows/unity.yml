@@ -1,0 +1,61 @@
+# Denge — Unity karşılığı: proje denetimi + WebGL derlemesi (game-ci).
+# Lisans: Emre'nin ücretsiz Unity Personal hesabı (GitHub Secrets: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD).
+# Sırlar yoksa derleme adımları atlanır; iş kırmızıya düşmez.
+name: unity
+on:
+  workflow_dispatch:
+    inputs:
+      hedef:
+        description: "WebGL | Android | Mac | Windows"
+        default: WebGL
+  push:
+    branches: [main]
+    paths: ["unity/**", ".github/workflows/unity.yml"]
+concurrency: { group: unity, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: Proje denetimi
+        run: |
+          set -e
+          test -f unity/ProjectSettings/ProjectVersion.txt
+          python3 -c "import json;json.load(open('unity/Packages/manifest.json'))"
+          grep -rq "Bir Mr. Anduv! yapımıdır." unity/Assets/Scripts
+          echo "Unity projesi tamam: $(head -1 unity/ProjectSettings/ProjectVersion.txt)"
+      - name: Lisans var mı
+        id: lisans
+        env: { L: "${{ secrets.UNITY_LICENSE }}", E: "${{ secrets.UNITY_EMAIL }}", P: "${{ secrets.UNITY_PASSWORD }}" }
+        run: |
+          if [ -n "$L" ] && [ -n "$E" ] && [ -n "$P" ]; then echo "var=1" >> "$GITHUB_OUTPUT"; echo "Lisans tamam";
+          else echo "::warning::Unity sırları yok (UNITY_LICENSE/UNITY_EMAIL/UNITY_PASSWORD); derleme atlandı."; fi
+      - name: Disk aç
+        if: steps.lisans.outputs.var == '1'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+      - uses: actions/cache@v4
+        if: steps.lisans.outputs.var == '1'
+        with:
+          path: unity/Library
+          key: unity-lib-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}
+      - uses: game-ci/unity-builder@v4
+        if: steps.lisans.outputs.var == '1'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          unityVersion: 6000.0.60f1
+          targetPlatform: ${{ (github.event.inputs.hedef == 'Android' && 'Android') || (github.event.inputs.hedef == 'Mac' && 'StandaloneOSX') || (github.event.inputs.hedef == 'Windows' && 'StandaloneWindows64') || 'WebGL' }}
+          buildMethod: Derle.${{ github.event.inputs.hedef || 'WebGL' }}
+          allowDirtyBuild: true
+      - uses: actions/upload-artifact@v4
+        if: steps.lisans.outputs.var == '1'
+        with:
+          name: unity-${{ github.event.inputs.hedef || 'WebGL' }}
+          path: unity/build
+          retention-days: 14

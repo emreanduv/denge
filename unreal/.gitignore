@@ -1,0 +1,10 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+out/
+ci/
+*.xcworkspace
+*.sln
+.vs/
+.DS_Store
