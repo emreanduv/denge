@@ -3,6 +3,8 @@
 
 Emre'nin kuralı: Google Play kapalı testinde ücretli test ekibinin (Testers Community) ve diğer test kullanıcılarının verdiği her geri bildirim **bu repodaki oyuna/uygulamaya da, bundan sonra yapılacak her yeni oyun/uygulamaya da** uygulanır. Yeni bir geri bildirim gelince bu listeye eklenir ve bütün repolara yayılır.
 
+**Nasıl işlenir (Emre, 9 Aralık 2026: "testerlardan gelen yorumlar, raporlar… her oyun ve uygulamamız için önem verelim, üzerine düşünelim, iyi olan her şeyi hepsine derç edelim"):** Bir rapor ya da yorum geldiği gün (1) okunur ve her öneri tek tek düşünülür: bizde zaten var mı (varsa neden görülmemiş, daha görünür yapılabilir mi), gerçekten iyileştirir mi, evren ve hukuk kurallarımıza uyar mı; kalıp öneri körü körüne alınmaz, iyi olan da atlanmaz. (2) İyi bulunan her şey Gelişim Defteri'ne satır olur ve **bütün ürünler** için durum yazılır (`⏳`/`—`); raporu getiren ürüne o gün uygulanır, öbürlerine sıradaki derlemelerinde. (3) Bu standart listeye eklenir ve bütün repoların CLAUDE.md'sine yayılır. (4) Mağaza başvurusu cevapları gerçek süreçle yazılır; yapılmamış bir şey yapılmış gibi yazılmaz. Aralık 2026 Kervan Yolu raporundan gelenler: ipucu kartında **"Rehberi atla"** (G124) ve Ayarlar'da **Tema: Sistem / Aydınlık / Koyu** (G125; Sistem cihazın açık/koyu ayarını izler, oyun sahnesinin HUD'u okunurluk için koyu kalabilir).
+
 Kaynak rapor: Malazgirt Akıncıları, Kasım 2026 (çökme yok; aşağıdaki öneriler). Örnek uygulama: emreanduv/malazgirt-akincilari, `www/js/oyun.js` içindeki "AKINCI REHBERİ, PUAN, PAYLAŞ, GÖRÜŞ (1.6)" bölümü, `www/index.html` (#coach, #scrHelp, #rateBox, #toast), `store/surum-1.6.md`.
 
 Her oyun/uygulamada olması gerekenler:
