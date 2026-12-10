@@ -153,3 +153,12 @@ Dönen Sofra'ya tahta, kaşık, tabak, yemek, para sesi ve şefin sesi; Malazgir
 
 ### Google Play dahili testçi (Emre'nin kuralı, 10 Aralık 2026; bütün oyun ve uygulamalar)
 Her oyun/uygulamada Emre (`emreanduvart@gmail.com`) Google Play'de varsayılan **dahili testçi**dir: Play Console → Test edin ve yayınlayın → Dahili test → Test kullanıcıları'nda **"Mr. Anduv! Testçiler"** e-posta listesi (Emre + aile testçileri) işaretli olur ve kaydedilir. Liste hesap düzeyindedir, bütün uygulamalarda ortaktır; yeni uygulama Play Console'da açılınca ilk işte işaretlenir. TestFlight'taki "Mr. Anduv! İç Test" kuralının Play karşılığıdır. (10 Aralık 2026: Play'deki 12 uygulamanın hepsinde işaretli.)
+
+### Mağazada her zaman en son güncel sürüm (Emre'nin kuralı, 10 Aralık 2026; bütün oyun ve uygulamalar)
+Emre: "mağazada her zaman en son güncel sürüm olur." Oyuncu App Store'da ve Google Play'de her zaman `main`'deki en son sürümü bulur; repoda bekleyip mağazaya gitmeyen iyileştirme bırakılmaz. Gelişim Defteri G135, evren kitabı 12. bölüm.
+- **Biten sürüm iki mağazaya birden gider:** `main`'e sürüm numarasını yükselten her birleştirmeden sonra aynı gün iOS ve Android derlemesi alınır; App Store'a (TestFlight → incelemeye gönder) ve Google Play'e (ürünün en ileri kanalı: üretim varsa üretim, yoksa kapalı/dahili test) gönderilir. Bir mağazaya gidip ötekine gitmeyen sürüm olmaz ("Tek isim, tek gelişim").
+- **İncelemedeki sürüme dokunulmaz:** bir mağazada sürüm incelemedeyse oraya yeni sürüm gönderilmez; yeni işler birikir, onay gelince birikmiş en son sürüm hemen gönderilir ("Yayın sırası"). Öbür mağaza beklemez.
+- **Reddedilen sürüm:** ret gerekçesi aynı gün okunur, düzeltilir, yeni derleme numarasıyla yeniden gönderilir; ret yüzünden mağazada eski sürüm kalıcı olmaz.
+- **Yeni ürün:** App Store'a ilk başvurular tek tek yapılır (4.3 spam kuralı); bu kural yayındaki ve başvurusu yapılmış ürünlerin güncel tutulması içindir.
+- **Kayıt:** yayınlanınca `store/SON-SURUM` güncellenir. Bütün ürünlerin repo sürümü ↔ App Store ↔ Google Play durumu tek tabloda: emreanduv/emreanduv-tamga-yolu `evren/MAGAZA-DURUM.md`. Bu üründe işe başlarken o tablodaki satırına bakılır; mağaza geride kalmışsa önce o kapatılır.
+- Gönderimi Claude yürütür ("Onaydan sonra Emre'ye iş kalmaz"); yasal beyan (App Privacy, içerik derecelendirme), ödeme, şifre ve kimlik doğrulama kilidi Emre'nindir.
