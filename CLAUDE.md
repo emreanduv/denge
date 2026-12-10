@@ -150,3 +150,6 @@ Dönen Sofra'ya tahta, kaşık, tabak, yemek, para sesi ve şefin sesi; Malazgir
 - **Karışım:** kayıtlar loudnorm ile eşitlenir, iPhone'da çalan biçimde (.m4a/.mp3); aynı anda en çok 14 ses; ortak çekirdek `ortak/ornek-ses.js` (G120).
 - **Lisans:** her kaydın kaynağı `sesler/LISANSLAR-SES.md`'de ve Yardım → "Lisanslar ve kaynaklar"da. Kaynaksız ses girmez.
 - **Denetim:** yayından önce oyun baştan sona oynanır ve "sessiz kalan eylem" listesi çıkarılır; boş kalan eylem kalmaz. Örnek uygulamalar: emreanduv/donen-sofra `www/index.html` (`sfx`, `ortam`, `vox`, `musik`), emreanduv/malazgirt-akincilari.
+
+### Google Play dahili testçi (Emre'nin kuralı, 10 Aralık 2026; bütün oyun ve uygulamalar)
+Her oyun/uygulamada Emre (`emreanduvart@gmail.com`) Google Play'de varsayılan **dahili testçi**dir: Play Console → Test edin ve yayınlayın → Dahili test → Test kullanıcıları'nda **"Mr. Anduv! Testçiler"** e-posta listesi (Emre + aile testçileri) işaretli olur ve kaydedilir. Liste hesap düzeyindedir, bütün uygulamalarda ortaktır; yeni uygulama Play Console'da açılınca ilk işte işaretlenir. TestFlight'taki "Mr. Anduv! İç Test" kuralının Play karşılığıdır. (10 Aralık 2026: Play'deki 12 uygulamanın hepsinde işaretli.)
