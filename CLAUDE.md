@@ -162,3 +162,11 @@ Emre: "mağazada her zaman en son güncel sürüm olur." Oyuncu App Store'da ve 
 - **Yeni ürün:** App Store'a ilk başvurular tek tek yapılır (4.3 spam kuralı); bu kural yayındaki ve başvurusu yapılmış ürünlerin güncel tutulması içindir.
 - **Kayıt:** yayınlanınca `store/SON-SURUM` güncellenir. Bütün ürünlerin repo sürümü ↔ App Store ↔ Google Play durumu tek tabloda: emreanduv/emreanduv-tamga-yolu `evren/MAGAZA-DURUM.md`. Bu üründe işe başlarken o tablodaki satırına bakılır; mağaza geride kalmışsa önce o kapatılır.
 - Gönderimi Claude yürütür ("Onaydan sonra Emre'ye iş kalmaz"); yasal beyan (App Privacy, içerik derecelendirme), ödeme, şifre ve kimlik doğrulama kilidi Emre'nindir.
+
+### Ortak çalışma: ChatGPT + Claude (Emre'nin kuralı, 13 Aralık 2026; bütün oyun, uygulama ve projeler)
+ChatGPT ve Claude, Mr. Anduv! Studio'nun ortak geliştirme ekibidir; GitHub ortak hafıza ve koordinasyon merkezidir. Tam protokol: emreanduv/mranduv-studio `AGENTS.md`; bu deponun kökündeki `AGENTS.md` özetidir ve ChatGPT'nin okuduğu dosyadır.
+- Her işe başlamadan önce bu deponun `main`'i, ilgili dalları, açık PR'ları, Issue'ları ve son PR yorumları okunur; ChatGPT'nin son geliştirmeleri kontrol edilir.
+- Görev Issue'da sahiplenilir (`Sorumlu: Claude` / `Sorumlu: ChatGPT`); iş `claude/<konu>` ya da `chatgpt/<konu>` dalında, güncel `main`'den yapılır.
+- Öbür ajanın kodu sessizce ezilmez; hata bulunursa düzeltme ayrı commit olarak eklenir ve PR'a yazılır. İnceleme bu dosyadaki denetimlerle yapılır, çıktısı PR'a yazılır.
+- `main`'e birleştirme, mağaza gönderimi ve PR kapatma Emre'nin açık onayıyla. Oturum biterken Issue/PR'a durum yazılır (dal, commit, test, kalan iş, sonraki adım).
+- Bu `CLAUDE.md`'deki bütün kurallar ChatGPT için de bağlayıcıdır.
