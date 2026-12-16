@@ -1,5 +1,13 @@
 # Denge — Kalori & Sağlık Takibi
 
+<!-- mr-anduv:bas -->
+> **Kalori ve sağlıklı yaşam takip uygulaması. iOS ve Android.**
+>
+> [Gizlilik](https://emreanduv.github.io/denge/gizlilik.html) · [Bütün oyunlarımız](https://emreanduv.github.io/)
+>
+> Fiyat: 1,99 $ (ücretsiz indirme + oyun içinde Tam Sürüm), reklamsız. *Bir Mr. Anduv! yapımıdır.*
+<!-- mr-anduv:son -->
+
 Kalori, besin değeri, su, adım/egzersiz, kilo ve sağlık takibi. FM2010 menajer çizgisinde arayüz.
 Capacitor (iOS + Android), tek dosya `www/index.html`. Bir Mr. Anduv! yapımıdır.
 
