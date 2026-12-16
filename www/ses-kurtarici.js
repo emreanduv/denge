@@ -1,5 +1,15 @@
 /*
- * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v3, 22 Kasım 2026)
+ * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v4, 14 Aralık 2026)
+ *
+ * v4 (Emre, 14 Aralık 2026: "arka planda Spotify, YouTube açıkken oyunlarımızı kullanabilsinler"):
+ *  - Kendi müziği çalan oyuncunun müziği kesilmez. Yerel kabuk (iOS isOtherAudioPlaying /
+ *    secondaryAudioShouldBeSilencedHint, Android AudioManager.isMusicActive) dışarıda ses
+ *    çaldığını window.sesKurtarDisSes(true) ile bildirir; ayar "Her zaman" ise de öyle.
+ *  - Dış müzik varken: navigator.audioSession.type = 'ambient' (karışır, Spotify durmaz),
+ *    uyandırma için <audio> dürtmesi çalınmaz (o da Spotify'ı durdururdu), oyunlara
+ *    'mranduv-dismuzik' olayı gider: oyun kendi MÜZİĞİNİ susturur, efekt ve konuşma sürer.
+ *  - Oyunlar: SesKurtarici.disMuzik() (true/false) ve SesKurtarici.disMuzikAyar('oto'|'acik').
+ *    Ayar cihazda 'mranduv_dismuzik' anahtarında.
  *
  * Sorun: Başka uygulamaya/bildirime/kilit ekranına geçip dönünce telefon, sayfanın
  * ses motorunu (AudioContext) "suspended" ya da iOS'ta "interrupted" bırakıyor;
@@ -42,8 +52,18 @@
     W[name] = Wrapped;
   });
 
-  // iOS 17+: oyun sesi, diğer seslerle karışabilir
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  // v4: dış müzik (Spotify, YouTube…) varsa karış, yoksa oyun sesi her zamanki gibi
+  var disSes = false, ayar = 'oto';
+  try { ayar = localStorage.getItem('mranduv_dismuzik') || 'oto'; } catch (e) {}
+  function disMuzik() { return ayar === 'acik' || disSes; }
+  function oturumTuru() {
+    try { if (navigator.audioSession) navigator.audioSession.type = disMuzik() ? 'ambient' : 'playback'; } catch (e) {}
+  }
+  function duyur() {
+    oturumTuru();
+    try { W.dispatchEvent(new CustomEvent('mranduv-dismuzik', { detail: { acik: disMuzik() } })); } catch (e) {}
+  }
+  oturumTuru();
 
   // 2) Sessiz dürtme sesi (iOS'ta askıda kalan oturumu yeniden başlatır)
   function makeKick() {
@@ -86,8 +106,9 @@
       alive().forEach(function (c) { try { c.close(); } catch (e) {} });
       rebuildFns.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
-    if (!kick) makeKick();
-    if (kick) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    oturumTuru();
+    if (!kick && !disMuzik()) makeKick();
+    if (kick && !disMuzik()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     allContexts().forEach(function (c) {
       if (c.state !== 'running') { try { c.resume().catch(function () { broken = true; }); } catch (e) {} }
       try { // boş bir ses parçası çalarak motoru dürt
@@ -95,7 +116,8 @@
         s.buffer = b; s.connect(c.destination); s.start(0);
       } catch (e) {}
     });
-    var pm = pausedMedia; pausedMedia = [];
+    // Dış müzik varken duran <audio> müziği sürdürülmez: Spotify'ı durdururdu
+    var pm = disMuzik() ? [] : pausedMedia; if (!disMuzik()) pausedMedia = [];
     pm.forEach(function (m) { try { var p = m.play(); if (p && p.catch) p.catch(function () { pausedMedia.push(m); }); } catch (e) {} });
     checkLater();
   }
@@ -141,9 +163,18 @@
   W.SesKurtarici = {
     yenidenKur: function (fn) { if (typeof fn === 'function') rebuildFns.push(fn); },
     uyandir: later,
+    disMuzik: disMuzik,
+    disMuzikAyar: function (v) {
+      if (v === undefined) return ayar;
+      ayar = v === 'acik' ? 'acik' : 'oto';
+      try { localStorage.setItem('mranduv_dismuzik', ayar); } catch (e) {}
+      duyur();
+    },
     durum: function () { return allContexts().map(function (c) { return c.state; }); }
   };
   // iOS AppDelegate ve Android MainActivity dönüşte bunu çağırır
   W.sesKurtar = later;
   W.sesKurtarDurum = W.SesKurtarici.durum;
+  // Yerel kabuk dışarıda müzik çalıp çalmadığını bildirir (iOS SesKoruyucu, Android MainActivity)
+  W.sesKurtarDisSes = function (var_) { var y = !!var_; if (y !== disSes) { disSes = y; duyur(); } };
 })();
