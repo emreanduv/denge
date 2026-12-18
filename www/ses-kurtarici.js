@@ -1,5 +1,15 @@
 /*
- * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v4, 14 Aralık 2026)
+ * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v5, 18 Aralık 2026)
+ *
+ * v5 (Emre, 18 Aralık 2026, Kervan Yolu: "çıktım girdim gene ses yok"):
+ *  - iOS dönüşte motoru "running" gösterip saatini de ilerletirken sessiz bırakabiliyor; saat
+ *    denetimi bunu yakalamıyordu. Artık sayfa 1 sn'den uzun gizli kaldıysa, oyun yenidenKur()
+ *    bildirdiyse, dönüşteki İLK DOKUNUŞTA motor sıfırdan kurulur (dokunuş içinde kurulan motor
+ *    iOS'ta hemen çalar). Yeniden kurma yalnız dokunuşta yapılır, dönüşte üst üste kurulmaz.
+ *    yenidenKur() bildirmeyen oyunlarda o dokunuşta motor kapatılıp yeniden açılır.
+ *  - new Audio() ile yaratılan, sayfaya eklenmeyen çalarlar (Mr. Anduv! FM gibi) da kayda
+ *    alınır: arka planda durdurulur, dönüşte sürdürülür. Ekran kilitliyken çalması gereken
+ *    uygulama (sesli meal, anlatım) window.SES_ARKA_PLAN = true der, onlara dokunulmaz.
  *
  * v4 (Emre, 14 Aralık 2026: "arka planda Spotify, YouTube açıkken oyunlarımızı kullanabilsinler"):
  *  - Kendi müziği çalan oyuncunun müziği kesilmez. Yerel kabuk (iOS isOtherAudioPlaying /
@@ -52,6 +62,19 @@
     W[name] = Wrapped;
   });
 
+  // v5: new Audio() ile yaratılan çalarlar (sayfada olmayanlar da) kayda
+  var medias = [];
+  (function () {
+    var OA = W.Audio;
+    if (!OA || OA.__sesKurtarici) return;
+    var WA = function (src) { var m = arguments.length ? new OA(src) : new OA(); medias.push(m); return m; };
+    WA.prototype = OA.prototype;
+    try { Object.setPrototypeOf(WA, OA); } catch (e) {}
+    WA.__sesKurtarici = true;
+    W.Audio = WA;
+  })();
+  var gizliT = 0, zombi = false;
+
   // v4: dış müzik (Spotify, YouTube…) varsa karış, yoksa oyun sesi her zamanki gibi
   var disSes = false, ayar = 'oto';
   try { ayar = localStorage.getItem('mranduv_dismuzik') || 'oto'; } catch (e) {}
@@ -99,18 +122,23 @@
     }, 500);
   }
 
-  function wake() {
+  function wake(dokunus) {
     if (document.hidden) return;
-    if (broken && rebuildFns.length) {
-      broken = false;
+    if ((broken || zombi) && rebuildFns.length && dokunus === true) {
+      broken = false; zombi = false;
       alive().forEach(function (c) { try { c.close(); } catch (e) {} });
       rebuildFns.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
     oturumTuru();
     if (!kick && !disMuzik()) makeKick();
     if (kick && !disMuzik()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    // v5: yeniden kurma bildirmeyen oyunlarda da dönüşteki ilk dokunuşta "running" görünen motor
+    // kapatılıp açılır (iOS sessiz motor); ikisi de dokunuşun içinde, art arda çağrılır.
+    var dongu = zombi && dokunus === true;
+    if (dongu) zombi = false;
     allContexts().forEach(function (c) {
-      if (c.state !== 'running') { try { c.resume().catch(function () { broken = true; }); } catch (e) {} }
+      if (dongu && c.state === 'running') { try { c.suspend().catch(function () {}); c.resume().catch(function () { broken = true; }); } catch (e) {} }
+      else if (c.state !== 'running') { try { c.resume().catch(function () { broken = true; }); } catch (e) {} }
       try { // boş bir ses parçası çalarak motoru dürt
         var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
@@ -127,34 +155,40 @@
   function sleep() {
     allContexts().forEach(function (c) { if (c.state === 'running') { try { c.suspend().catch(function () {}); } catch (e) {} } });
     try {
-      document.querySelectorAll('audio,video').forEach(function (m) {
-        if (!m.paused && m !== kick) { m.pause(); pausedMedia.push(m); }
+      var hepsi = Array.prototype.slice.call(document.querySelectorAll('audio,video'));
+      // Ekran kilitliyken de çalması gereken uygulamalar (Yaşam Rehberi sesli meal, Nutuk Salonu anlatım)
+      // window.SES_ARKA_PLAN = true der: sayfada olmayan çalarlarına dokunulmaz.
+      if (!W.SES_ARKA_PLAN) medias.forEach(function (m) { if (hepsi.indexOf(m) < 0) hepsi.push(m); });
+      hepsi.forEach(function (m) {
+        if (!m.paused && m !== kick && pausedMedia.indexOf(m) < 0) { m.pause(); pausedMedia.push(m); }
       });
     } catch (e) {}
   }
+  function gizlendi() { if (!gizliT) gizliT = Date.now(); sleep(); }
+  function dondu() { if (gizliT && Date.now() - gizliT > 1000) zombi = true; gizliT = 0; later(); }
 
   // 3) Her dokunuşta: ses kapalı ya da bozuksa aç (tarayıcı yalnız dokunuşla izin verir)
   ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () {
-      var needs = broken || pausedMedia.length ||
+      var needs = broken || zombi || pausedMedia.length ||
         allContexts().some(function (c) { return c.state !== 'running'; });
-      if (needs) wake();
+      if (needs) wake(true);
     }, { capture: true, passive: true });
   });
 
   // 4) Arka plana gidiş / dönüş
-  document.addEventListener('visibilitychange', function () { document.hidden ? sleep() : later(); });
-  W.addEventListener('pagehide', sleep);
-  W.addEventListener('pageshow', later);
+  document.addEventListener('visibilitychange', function () { document.hidden ? gizlendi() : dondu(); });
+  W.addEventListener('pagehide', gizlendi);
+  W.addEventListener('pageshow', dondu);
   W.addEventListener('focus', later);
 
   // 5) Capacitor yerel olayları
-  document.addEventListener('pause', sleep, false);
-  document.addEventListener('resume', later, false);
+  document.addEventListener('pause', gizlendi, false);
+  document.addEventListener('resume', dondu, false);
   function hookCapacitor() {
     try {
       var App = W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.App;
-      if (App && App.addListener) { App.addListener('appStateChange', function (s) { s.isActive ? later() : sleep(); }); return true; }
+      if (App && App.addListener) { App.addListener('appStateChange', function (s) { s.isActive ? dondu() : gizlendi(); }); return true; }
     } catch (e) {}
     return false;
   }
@@ -170,7 +204,8 @@
       try { localStorage.setItem('mranduv_dismuzik', ayar); } catch (e) {}
       duyur();
     },
-    durum: function () { return allContexts().map(function (c) { return c.state; }); }
+    durum: function () { return allContexts().map(function (c) { return c.state; }); },
+    zombi: function () { return zombi; }
   };
   // iOS AppDelegate ve Android MainActivity dönüşte bunu çağırır
   W.sesKurtar = later;
