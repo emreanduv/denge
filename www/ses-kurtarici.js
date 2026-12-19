@@ -1,5 +1,11 @@
 /*
- * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v5, 18 Aralık 2026)
+ * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v6, 19 Aralık 2026)
+ *
+ * v6 (Emre, 19 Aralık 2026, Malazgirt: "yeni güncelleme gelince arka fonda çalan müzik çalmamaya başladı"):
+ *  - Dış müziği kendiliğinden sezme artık varsayılan değil ('el'). Yerel kabuğun "dışarıda ses çalıyor" bildirimi
+ *    oyunun kendi sesini de dış ses sanabiliyor, müzik bir daha gelmiyordu. Spotify dinlemek isteyen
+ *    Ayarlar › Müzik › Kapalı der (ortak ses-ayar.js, G150). 'oto' seçen eski oyuncunun ayarı korunur.
+ *  - disMuzikAyar('el' | 'oto' | 'acik'). iOS kabuğu yalnız secondaryAudioShouldBeSilencedHint'e bakar.
  *
  * v5 (Emre, 18 Aralık 2026, Kervan Yolu: "çıktım girdim gene ses yok"):
  *  - iOS dönüşte motoru "running" gösterip saatini de ilerletirken sessiz bırakabiliyor; saat
@@ -76,17 +82,21 @@
   var gizliT = 0, zombi = false;
 
   // v4: dış müzik (Spotify, YouTube…) varsa karış, yoksa oyun sesi her zamanki gibi
-  var disSes = false, ayar = 'oto';
-  try { ayar = localStorage.getItem('mranduv_dismuzik') || 'oto'; } catch (e) {}
-  function disMuzik() { return ayar === 'acik' || disSes; }
+  var disSes = false, ayar = 'el';
+  try { ayar = localStorage.getItem('mranduv_dismuzik') || 'el'; } catch (e) {}
+  // v6: 'el' (varsayılan) = sezme yok, müzik Ayarlar'dan kapanır; 'oto' = dış müzik sezilirse susar; 'acik' = hep sus
+  function disMuzik() { return ayar === 'acik' || (ayar === 'oto' && disSes); }
+  // Karışma kipi: dışarıda ses var ya da oyuncu müziği kapatmış (Spotify dinliyor) → oturum karışır, dürtme sesi çalınmaz
+  function karis() { try { return disMuzik() || disSes || !!(W.SesAyar && !W.SesAyar.muzik()); } catch (e) { return disMuzik(); } }
   function oturumTuru() {
-    try { if (navigator.audioSession) navigator.audioSession.type = disMuzik() ? 'ambient' : 'playback'; } catch (e) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = karis() ? 'ambient' : 'playback'; } catch (e) {}
   }
   function duyur() {
     oturumTuru();
     try { W.dispatchEvent(new CustomEvent('mranduv-dismuzik', { detail: { acik: disMuzik() } })); } catch (e) {}
   }
   oturumTuru();
+  W.addEventListener('mranduv-sesayar', oturumTuru);   // v6: Ayarlar › Müzik değişince
 
   // 2) Sessiz dürtme sesi (iOS'ta askıda kalan oturumu yeniden başlatır)
   function makeKick() {
@@ -130,8 +140,8 @@
       rebuildFns.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
     oturumTuru();
-    if (!kick && !disMuzik()) makeKick();
-    if (kick && !disMuzik()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    if (!kick && !karis()) makeKick();
+    if (kick && !karis()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     // v5: yeniden kurma bildirmeyen oyunlarda da dönüşteki ilk dokunuşta "running" görünen motor
     // kapatılıp açılır (iOS sessiz motor); ikisi de dokunuşun içinde, art arda çağrılır.
     var dongu = zombi && dokunus === true;
@@ -200,7 +210,7 @@
     disMuzik: disMuzik,
     disMuzikAyar: function (v) {
       if (v === undefined) return ayar;
-      ayar = v === 'acik' ? 'acik' : 'oto';
+      ayar = v === 'acik' ? 'acik' : v === 'oto' ? 'oto' : 'el';
       try { localStorage.setItem('mranduv_dismuzik', ayar); } catch (e) {}
       duyur();
     },
