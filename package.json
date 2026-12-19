@@ -1,6 +1,6 @@
 {
   "name": "denge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Denge - kalori, su, hareket, kilo ve sağlık takibi (iOS + Android, Capacitor)",
   "scripts": {
