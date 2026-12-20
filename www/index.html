@@ -758,7 +758,7 @@ async function doReset(){const keys=Object.keys(S.days);const lang=S.lang;S={lan
  closeModal();U.screen="menu";render();toast(L("Veriler silindi","Data deleted"));}
 
 /* ================= MAĞAZA SÜRÜMÜ: Tam Sürüm, rehber, paylaş, puan, görüş ================= */
-const VERSION="1.0.2";
+const VERSION="1.0.3";
 const CAP=()=>{try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}catch(e){return false;}};
 const PRODUCT="com.anduv.denge.tamsurum";
 const IAP=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativePurchases;
