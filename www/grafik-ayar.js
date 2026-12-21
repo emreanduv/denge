@@ -180,7 +180,9 @@
   function yenile() {
     kayit = kayit.filter(function (x) { return x.d.isConnected; });
     kayit.forEach(function (x) {
-      if (x.tek) x.d.textContent = etiket(); else { x.d.textContent = deger(); if (x.y) x.y.textContent = T('baslik'); }
+      // v1.1: yazı değişmediyse dokunulmaz (aksi halde kendi gözcüsünü tetikleyip boşuna döner)
+      var yaz = function (el, v) { if (el && el.textContent !== v) el.textContent = v; };
+      if (x.tek) yaz(x.d, etiket()); else { yaz(x.d, deger()); yaz(x.y, T('baslik')); }
       if (x.d.classList) x.d.classList.toggle('sesAyarKapali', false);
     });
   }

@@ -59,7 +59,9 @@
     kayit = kayit.filter(function (x) { return x.d.isConnected; });
     kayit.forEach(function (x) {
       var s = d[x.k] ? T('ac') : T('kap');
-      if (x.tek) x.d.textContent = T(x.k) + ': ' + s; else { x.d.textContent = s; if (x.y) x.y.textContent = T(x.k); }
+      // v1.1 (21 Ara 2026, G155): yazı değişmediyse dokunulmaz; yoksa kendi gözcüsünü tetikleyip saniyede ~60 kez döner
+      var yaz = function (el, v) { if (el && el.textContent !== v) el.textContent = v; };
+      if (x.tek) yaz(x.d, T(x.k) + ': ' + s); else { yaz(x.d, s); yaz(x.y, T(x.k)); }
       x.d.setAttribute('aria-pressed', d[x.k] ? 'true' : 'false');
       if (x.d.classList) x.d.classList.toggle('sesAyarKapali', !d[x.k]);
     });
