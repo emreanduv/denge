@@ -206,3 +206,10 @@ ChatGPT ve Claude, Mr. Anduv! Studio'nun ortak geliştirme ekibidir; GitHub orta
 - Öbür ajanın kodu sessizce ezilmez; hata bulunursa düzeltme ayrı commit olarak eklenir ve PR'a yazılır. İnceleme bu dosyadaki denetimlerle yapılır, çıktısı PR'a yazılır.
 - `main`'e birleştirme, mağaza gönderimi ve PR kapatma Emre'nin açık onayıyla. Oturum biterken Issue/PR'a durum yazılır (dal, commit, test, kalan iş, sonraki adım).
 - Bu `CLAUDE.md`'deki bütün kurallar ChatGPT için de bağlayıcıdır.
+
+### Okunurluk: açık zeminde açık yazı yok (Emre'nin kuralı, 21 Aralık 2026; bütün oyun, uygulama ve projeler, mevcut ve yeni)
+Emre: "beyaz arka plana beyaz yazı fontundan vazgeç kankam artık, genel kural olarak da." (Yaşam Rehberi kerahat kartı: açık krem zeminde açık gri yazı okunmuyordu; ilk taramada iki temada 408 okunmayan yazı çıktı.) Gelişim Defteri G154.
+- **Her yazı, gerçekte üstünde durduğu zemine göre okunur:** normal yazı en az 4,5:1, büyük/kalın başlık en az 3:1 kontrast (WCAG AA). Açık zeminde (krem, beyaz, altın, açık turuncu) yazı koyu; koyu zeminde açık.
+- **Tema değişince yazı da değişir:** gece/koyu temada zemin koyulaşıyorsa o zeminin yazısı açılır; zemini temadan bağımsız açık kalan kart (uyarı kartı, altın şerit) sabit koyu yazı taşır. Zemin rengi olarak tanımlanan değişken (ör. `--band`) yazı rengi olarak kullanılmaz; yazı için ayrı değişken (`--band-text`) tutulur.
+- **Fotoğraf ya da görsel üstündeki yazı:** altında koyu ya da açık örtü katmanı vardır (G153); beyaz yazı açık gökyüzüne düşmez.
+- **Denetim:** ortak araç emreanduv/emreanduv-tamga-yolu `ortak/kontrast.py` (her sayfa × aydınlık ve koyu tema, her yazı zeminine göre ölçülür; kalan sorun varsa çıkış 1). Yayın öncesi kontrol bunu çalıştırır; tutmayan derleme mağazaya gitmez. Tuval (canvas) ve oyun sahnesi yazıları ekran görüntüsünde gözle denetlenir.
