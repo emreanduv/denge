@@ -1,5 +1,14 @@
 /*
- * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v6, 19 Aralık 2026)
+ * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v7, 21 Aralık 2026)
+ *
+ * v7 (Emre, 21 Aralık 2026, Malazgirt: 2.5.4'ten beri oyun saniyede 20 kareye düştü; Müzik: Kapalı'da akıyor):
+ *  - Sessiz dürtme sesi (<audio>) artık DOKUNUŞTA çalınmaz; yalnız arka plandan dönüşte. iOS'ta oyunun içinde bir
+ *    <audio> çalınması ses motorunu (AudioContext) "interrupted" yapıyor, bir sonraki dokunuş onu yeniden açıp
+ *    dürtmeyi yine çalıyordu: her dokunuşta motor kesilip açılıyor, ara ara sıfırdan kuruluyor, oyun takılıyordu.
+ *    2.5.3'te müzik hata yüzünden "dış müzik" sanıldığı için dürtme hiç çalmıyordu, oyun bu yüzden akıyordu.
+ *  - Motoru sıfırdan kurma en çok 10 sn'de bir; dokunuşla uyandırma en çok 0,8 sn'de bir.
+ *  - navigator.audioSession.type yalnız değişince yazılır.
+ *  - SesKurtarici.tani(): uyandırma, dürtme, kurma sayaçları (akıcılık denetimi için).
  *
  * v6 (Emre, 19 Aralık 2026, Malazgirt: "yeni güncelleme gelince arka fonda çalan müzik çalmamaya başladı"):
  *  - Dış müziği kendiliğinden sezme artık varsayılan değil ('el'). Yerel kabuğun "dışarıda ses çalıyor" bildirimi
@@ -51,7 +60,8 @@
   var W = window;
   if (W.SesKurtarici) return;
   var contexts = [], pausedMedia = [], rebuildFns = [];
-  var broken = false, kick = null;
+  var broken = false, kick = null, sonKurma = 0, sonDokunus = 0, sonTur = null;
+  var T = { uyandirma: 0, durtme: 0, kurma: 0, dokunus: 0 };
 
   // 1) Oluşturulan her AudioContext'i kaydet
   ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
@@ -89,7 +99,7 @@
   // Karışma kipi: dışarıda ses var ya da oyuncu müziği kapatmış (Spotify dinliyor) → oturum karışır, dürtme sesi çalınmaz
   function karis() { try { return disMuzik() || disSes || !!(W.SesAyar && !W.SesAyar.muzik()); } catch (e) { return disMuzik(); } }
   function oturumTuru() {
-    try { if (navigator.audioSession) navigator.audioSession.type = karis() ? 'ambient' : 'playback'; } catch (e) {}
+    try { var t = karis() ? 'ambient' : 'playback'; if (navigator.audioSession && t !== sonTur) { sonTur = t; navigator.audioSession.type = t; } } catch (e) {}
   }
   function duyur() {
     oturumTuru();
@@ -134,14 +144,19 @@
 
   function wake(dokunus) {
     if (document.hidden) return;
-    if ((broken || zombi) && rebuildFns.length && dokunus === true) {
-      broken = false; zombi = false;
+    T.uyandirma++;
+    var donus = zombi;   // arka plandan dönüş (dürtme yalnız o zaman çalar)
+    if ((broken || zombi) && rebuildFns.length && dokunus === true && Date.now() - sonKurma > 10000) {
+      broken = false; zombi = false; sonKurma = Date.now(); T.kurma++;
       alive().forEach(function (c) { try { c.close(); } catch (e) {} });
       rebuildFns.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
     oturumTuru();
-    if (!kick && !karis()) makeKick();
-    if (kick && !karis()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    // v7: dürtme <audio>'su yalnız dönüşte (dokunuşta değil): oyunun içinde çalınan <audio> iOS'ta motoru kesiyordu
+    if (dokunus !== true || donus) {
+      if (!kick && !karis()) makeKick();
+      if (kick && !karis()) { T.durtme++; try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    }
     // v5: yeniden kurma bildirmeyen oyunlarda da dönüşteki ilk dokunuşta "running" görünen motor
     // kapatılıp açılır (iOS sessiz motor); ikisi de dokunuşun içinde, art arda çağrılır.
     var dongu = zombi && dokunus === true;
@@ -182,7 +197,11 @@
     document.addEventListener(ev, function () {
       var needs = broken || zombi || pausedMedia.length ||
         allContexts().some(function (c) { return c.state !== 'running'; });
-      if (needs) wake(true);
+      if (!needs) return;
+      var simdi = Date.now();
+      if (!zombi && simdi - sonDokunus < 800) return;   // v7: dokunuşla uyandırma en çok 0,8 sn'de bir
+      sonDokunus = simdi; T.dokunus++;
+      wake(true);
     }, { capture: true, passive: true });
   });
 
@@ -215,7 +234,8 @@
       duyur();
     },
     durum: function () { return allContexts().map(function (c) { return c.state; }); },
-    zombi: function () { return zombi; }
+    zombi: function () { return zombi; },
+    tani: function () { return { uyandirma: T.uyandirma, durtme: T.durtme, kurma: T.kurma, dokunus: T.dokunus, durum: allContexts().map(function (c) { return c.state; }) }; }
   };
   // iOS AppDelegate ve Android MainActivity dönüşte bunu çağırır
   W.sesKurtar = later;
