@@ -2,8 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Oruçlu günlerde sahur ve iftar saatini bulunduğun yere göre göstermek için. Konum bu telefonda kalır.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Öğününün fotoğrafını çekip günlüğüne eklemek için kamera kullanılır.</string>
+	<string>Öğününün fotoğrafını çekmek ve paketli ürünün barkodunu okutmak için kamera kullanılır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Öğün fotoğrafını galeriden seçmek için fotoğraflarına erişilir.</string>
 
