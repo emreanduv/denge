@@ -1,0 +1,10 @@
+{
+  "name": "@mranduv/saglik",
+  "version": "0.1.0",
+  "description": "Salt okunur sağlık verisi: iPhone HealthKit, Android Health Connect. Bir Mr. Anduv! yapımıdır.",
+  "private": true,
+  "license": "MIT",
+  "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "Package.swift"],
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" },
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}

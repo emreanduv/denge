@@ -37,6 +37,11 @@ jobs:
         run: |
           mkdir -p ~/private_keys
           printf '%s' "$P8" > ~/private_keys/AuthKey_${{ env.ASC_KEY_ID }}.p8
+      - name: HealthKit yetkisi (App ID'de yoksa açılır)
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pyjwt cryptography requests
+          "$RUNNER_TEMP/v/bin/python" araclar/healthkit-yetki.py com.anduv.denge
       - name: Arşivle
         working-directory: ios/App
         run: |
@@ -49,6 +54,22 @@ jobs:
               grep -E 'error:|error |No Account|No profiles|requires a provisioning|bundle identifier' $RUNNER_TEMP/arsiv.log | sort -u | head -15 | while IFS= read -r l; do echo "::error::$l"; done
               tail -5 $RUNNER_TEMP/arsiv.log | while IFS= read -r l; do echo "::warning::$l"; done
               exit 1; }
+      - name: HealthKit yetkisi arşive işlenir
+        run: |
+          APP=$(ls -d $RUNNER_TEMP/Denge.xcarchive/Products/Applications/*.app | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          cat > "$APP/archived-expanded-entitlements.xcent" <<X
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>${{ env.APPLE_TEAM_ID }}.$BID</string>
+            <key>com.apple.developer.team-identifier</key><string>${{ env.APPLE_TEAM_ID }}</string>
+            <key>com.apple.developer.healthkit</key><true/>
+          </dict></plist>
+          X
+          # Arşiv imzasız alındığı için yetki geçici imzayla ikiliye konur; dışa aktarım asıl imzayla yeniden imzalar.
+          codesign -f -s - --entitlements "$APP/archived-expanded-entitlements.xcent" "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | grep -q healthkit || { echo "::error::HealthKit yetkisi arşive girmedi"; exit 1; }
       - name: App Store Connect'e yükle
         run: |
           cat > $RUNNER_TEMP/export.plist <<PL
