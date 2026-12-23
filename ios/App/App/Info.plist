@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Denge Sağlık uygulamasına kayıt yazmaz; yalnızca izin verdiğin kayıtları okur.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Adım, tempolu dakika, çıkılan kat, uyku ve antrenman kayıtların yalnızca bu telefonda sana göstermek için okunur. Hiçbir yere gönderilmez.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
