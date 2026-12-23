@@ -1,6 +1,6 @@
 {
   "name": "denge",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "private": true,
   "description": "Denge - kalori, su, hareket, kilo ve sağlık takibi (iOS + Android, Capacitor)",
   "scripts": {
@@ -17,7 +17,9 @@
     "@capacitor/ios": "^8.5.3",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.3",
-    "@capgo/native-purchases": "^8.9.16"
+    "@capgo/native-purchases": "^8.9.16",
+    "@capacitor/barcode-scanner": "~2.2.6",
+    "@capacitor/geolocation": "^7.1.8"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5"
