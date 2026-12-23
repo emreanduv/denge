@@ -1,12 +1,13 @@
 {
   "name": "denge",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Denge - kalori, su, hareket, kilo ve sağlık takibi (iOS + Android, Capacitor)",
   "scripts": {
     "serve": "npx http-server www -p 8765 -c-1",
     "sync": "npx cap sync",
-    "ikonlar": "capacitor-assets generate --ios --android --iconBackgroundColor '#1d3157' --iconBackgroundColorDark '#1d3157' --splashBackgroundColor '#0b1220' --splashBackgroundColorDark '#0b1220'"
+    "ikonlar": "capacitor-assets generate --ios --android --iconBackgroundColor '#1d3157' --iconBackgroundColorDark '#1d3157' --splashBackgroundColor '#0b1220' --splashBackgroundColorDark '#0b1220'",
+    "test": "node --test testler/*.test.mjs"
   },
   "dependencies": {
     "@capacitor-community/in-app-review": "^8.0.0",
@@ -19,7 +20,8 @@
     "@capacitor/share": "^8.0.3",
     "@capgo/native-purchases": "^8.9.16",
     "@capacitor/barcode-scanner": "~2.2.6",
-    "@capacitor/geolocation": "^7.1.8"
+    "@capacitor/geolocation": "^7.1.8",
+    "@mranduv/saglik": "file:eklenti-saglik"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5"
