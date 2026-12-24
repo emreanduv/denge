@@ -1,23 +1,25 @@
 # Yasak adlar (HUKUK 2. ve 6. madde; Emre, 24 Aralık 2026: "başka marka ismi kuralımıza aykırı, kendi kendimizi ihbar ve ifşa etmiş oluyoruz").
 # Oyun içi metinde, mağaza metninde (App Store, Google Play, Steam, Meta), sürüm notunda, bildirimde, vitrinde ve
 # tanıtım metninde geçmez. "X hissi", "X gibi", "X tarzı" diye anmak da yasaktır: kendi sözümüzle anlatırız.
-# Her satır bir düzenli ifadedir (Python, büyük/küçük harf duyarlı değilse başına (?i) konur). # ile başlayan satır açıklamadır.
+# Her satır bir düzenli ifadedir (Python). Büyük/küçük harf duyarsızdır; Türkçe İ/ı eşitlenir. Duyarlı olacaksa başına BUYUK: yazılır.
+# Tür adı da olan markalar ("football manager", "hill climb racing" genel tür sözü) ve kısaltmalar BUYUK: ile yalnız özgün yazılışıyla yakalanır.
+# # ile başlayan satır açıklamadır.
 # İzinli: Emre'nin kendi hesap ve platform adları (YouTube / Spotify / Apple Music / Amazon Music / Mr. Anduv!), mağaza adları
 # (App Store, Google Play, Steam, Meta Quest), platform API adları (Apple Health, Sağlık uygulaması, iCloud).
 # Denetim: ortak/marka-denetimi.py <repo>...  (bulursa çıkış 1, derleme durur).
 
 # Başka oyunlar ve seriler
 \bFM ?(20\d\d|\d\d)\b
-\bFootball Manager\b
+BUYUK:\bFootball Manager\b
 (?i)\bChampionship Manager\b
 (?i)\be-?Football\b
 \bPro Evolution Soccer\b
 \bPES ?20\d\d\b
-\bFIFA\b
+BUYUK:\bFIFA(\b|\d)
 \bEA (Sports|FC)\b
 (?i)\bKafa Topu\b
-(?i)\bHead Ball\b
-(?i)\bHead Soccer\b
+(?i)\bHead[ -]?Ball\b
+(?i)\bHead[ -]?Soccer\b
 (?i)\bEuro Truck\b
 \bETS ?2\b
 (?i)\bAmerican Truck\b
@@ -28,7 +30,7 @@
 (?i)\bCandy Crush\b
 (?i)\bClash (of Clans|Royale)\b
 (?i)\bSubway Surfers\b
-(?i)\bHill Climb Racing\b
+BUYUK:\bHill Climb Racing\b
 (?i)\bSlay the Spire\b
 (?i)\bBalatro\b
 (?i)\bPok[eé]mon\b
@@ -38,16 +40,20 @@
 (?i)\bICanFootball\b
 (?i)\bVampire Survivors\b
 (?i)\bAge of Empires\b
+(?i)\bFortnite\b
 
 # Spor kurumları ve ticari lig/kupa adları
 \bUEFA\b
-\bTFF\b
-(?i)S[üu]per Lig\b
+BUYUK:\bTFF\b
+(?i)\bS[üu]per Lig\b
 (?i)Şampiyonlar Ligi|Champions League
-\bPremier League\b
+BUYUK:\bPremier League\b
 \bLa ?Liga\b
+\bBundesliga\b
+BUYUK:\bFIBA\b
 
 # Araç ve sanayi markaları (şirketler isim bozma yöntemiyle girer)
-\b(Mercedes|Scania|Volvo|Iveco|DAF|Renault|Ford|Fiat|Tofaş|Toyota|BMW|Audi|Volkswagen|Hyundai|Tesla|Otokar|Temsa|BMC)\b
+BUYUK:\bDAF\b
+\b(Mercedes|Scania|Volvo|Iveco|Renault|Ford|Fiat|Tofaş|Toyota|BMW|Audi|Volkswagen|Hyundai|Tesla|Otokar|Temsa|BMC)\b
 \b(Nordex|Vestas|Enercon|Siemens Gamesa|Goldwind|Zorlu Enerji|Enerjisa)\b
 \b(Liebherr|Caterpillar|Komatsu|Mammoet|Sarens)\b
