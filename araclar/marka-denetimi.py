@@ -127,7 +127,8 @@ def tara_repo(kok, desenler):
             if any(fnmatch.fnmatch(g, k) for k in izinli):
                 continue
             try:
-                if os.path.getsize(yol) > 3_000_000:
+                if os.path.getsize(yol) > 40_000_000:
+                    print(f"uyarı: {g} 40 MB'tan büyük, taranmadı (gerekirse .marka-izinli'ye gerekçesiyle yazın)", file=sys.stderr)
                     continue
                 ham = open(yol, encoding="utf-8", errors="ignore").read()
             except OSError:
