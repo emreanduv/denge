@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { lfs: false }
       - name: Proje denetimi
         run: |
@@ -55,7 +55,7 @@ jobs:
             "unity-editor -batchmode -nographics -quit -logFile /dev/stdout -username \"\$UNITY_EMAIL\" -password \"\$UNITY_PASSWORD\" -projectPath unity -buildTarget $bt -executeMethod Derle.$HEDEF" \
             2>&1 | tee unity-derleme.log | grep -E "Licensing::|Derleme|Build|error CS|Exception" | grep -v -i password | tail -60
           test -d unity/build && find unity/build -maxdepth 2 | head
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.lisans.outputs.var == '1'
         with:
           name: unity-${{ github.event.inputs.hedef || 'WebGL' }}
