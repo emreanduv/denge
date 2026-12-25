@@ -1,6 +1,6 @@
 name: TestFlight — test ekibine aç
 # iOS derlemesi bitince çalışır: derlemenin işlenmesini bekler, "Mr. Anduv! Testçileri" dış grubunu kurar,
-# store/testflight-testciler.txt'teki kişileri ekler, derlemeyi gruba verir ve Beta incelemesine gönderir.
+# test ekibini App Store Connect'ten okuyup ekler (adresler depoda ve kayıtta durmaz), derlemeyi gruba verir ve Beta incelemesine gönderir.
 # İnceleme iletişim bilgileri Malazgirt Akıncıları'nın TestFlight bilgilerinden kopyalanır.
 on:
   workflow_run:
