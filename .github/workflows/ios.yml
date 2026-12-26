@@ -12,18 +12,21 @@ env:
   ASC_KEY_ID: DJSHKK6T3P
   ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
   APPLE_TEAM_ID: 4UFRQ97N4C
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Görüş adresini yaz (repo değişkeni FEEDBACK_MAIL)
         env: { FM: "${{ vars.FEEDBACK_MAIL }}" }
         run: printf "window.FEEDBACK_MAIL='%s';\n" "$FM" > www/iletisim.js
       - name: Yayın öncesi kontrol (main dalı, özellikler eksiksiz, sürüm geri gitmiyor)
         env: { SURUM: "${{ inputs.version_name || '1.0.4' }}" }
         run: bash araclar/yayin-kontrol.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Xcode 26 seç
         run: |

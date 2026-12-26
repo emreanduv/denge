@@ -12,9 +12,12 @@ env:
   ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
   BUNDLE_ID: com.anduv.denge
   APP_NAME: Denge
+permissions:
+  contents: read
 jobs:
   kaydet:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - run: pip install pyjwt cryptography requests
       - name: Kaydet
