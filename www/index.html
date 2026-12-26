@@ -93,7 +93,7 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
 .modal .panel{width:min(640px,100%)}
 .tipcard{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;max-width:520px;margin:0 auto;background:linear-gradient(#41546a,#1e2a36);color:#fff;border:1px solid #0b1117;border-left:4px solid var(--acc);border-radius:4px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.55);display:flex;gap:10px;align-items:flex-start}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(#3a4b5d,#1e2a36);color:#ffe7b8;border:1px solid #0b1117;padding:10px 16px;border-radius:4px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,.5);z-index:60;opacity:0;pointer-events:none;transition:opacity .3s}
-#toast.show{opacity:1}
+#toast.show{opacity:1}#toast.show.geri{pointer-events:auto}#toast .btn{margin-left:8px;min-height:44px;padding:8px 14px}
 /* start screens */
 .start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 14px}
 .hero{text-align:center;color:#fff;margin-bottom:18px}
@@ -139,7 +139,7 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
 <div id="app"></div>
 <div id="tip"></div>
 <div id="modal" class="modal hidden"></div>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <script>
 "use strict";
 /* ================= VERİ: besin tablosu (100 g başına; USDA FoodData Central & TÜRKOMP referans değerleri, yaklaşık) =================
@@ -371,7 +371,10 @@ function hasAllergen(tags){const A=(S.profile&&S.profile.allergies)||[];return A
 function dietBlocks(tags){const P=S.profile;if(!P)return false;const dt=P.diet;if(dt==="veg"&&tags.includes("M"))return true;if(dt==="vegan"&&/[Mme]/.test(tags))return true;if(dt==="pesc"&&tags.includes("M")&&!/[fs]/.test(tags))return true;if(dt==="gf"&&tags.includes("g"))return true;return false;}
 
 /* ================= UI YARDIMCILARI ================= */
-function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.remove("geri");t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+// Silinen kayıt 7 saniye boyunca tek dokunuşla geri gelir. Düğme ↩ ile başlar: oyun kolunda B onu "geri" düğmesi sanmasın.
+function silindi(geriKoy){toast(L("Silindi","Deleted"));const t=document.getElementById("toast"),b=document.createElement("button");b.type="button";b.className="btn sm";b.textContent="↩ "+L("Geri al","Undo");
+ const kapat=()=>{clearTimeout(t._t);t.classList.remove("show","geri");b.remove();};b.onclick=()=>{kapat();geriKoy();render();};t.append(" ",b);t.classList.add("geri");clearTimeout(t._t);t._t=setTimeout(kapat,7000);}
 function panel(title,body,right=""){return `<section class="panel"><div class="ph"><span>${title}</span><span class="r">${right}</span></div><div class="pb">${body}</div></section>`;}
 function bar(v,max,col){const pct=Math.max(0,Math.min(100,max?v/max*100:0));return `<div class="bar"><i style="width:${pct}%;background:${col}"></i></div>`;}
 function ring(val,max,size,c1,c2,center,sub,over){const r=size/2-10,C=2*Math.PI*r,pct=Math.max(0,Math.min(1,max?val/max:0));const id="g"+uid();
@@ -598,7 +601,7 @@ function vMeals(){const d=day(U.date),T=targets(),t=dayTotals(U.date);
   const se=slotEtiket(s,U.date);if(orucMu(U.date)&&s[0]==="l"&&!items.length)continue;
   h+=panel(`${se[2]} ${L(se[0],se[1])}`,`${items.length?`<table class="fm">${rows}</table>`:`<div class="empty small">${L("Henüz bir şey eklenmedi","Nothing logged yet")}</div>`}${ph}`,`<span>${r0(sk)} kcal</span><button class="btn sm" onclick="openPhoto('${s[0]}')">📷</button><button class="btn sm" onclick="openSearch('${s[0]}')">＋</button>`);}
  return h;}
-function delItem(s,i){day(U.date).meals[s].splice(i,1);save(U.date);render();}
+function delItem(s,i){const g=U.date,x=day(g).meals[s].splice(i,1)[0];save(g);render();if(x)silindi(()=>{day(g).meals[s].splice(i,0,x);save(g);});}
 function addItems(slot,items,photo,keep){const d=day(U.date);for(const it of items){it.al=it.al||[];d.meals[slot].push(it);}if(photo)d.photos.push(photo);save(U.date);
  const al=[...new Set(items.flatMap(i=>i.al||[]))];if(al.length){pushMsg("⚠️",L("Sağlık Asistanı","Health Assistant"),L("Alerjen uyarısı","Allergen warning"),L(`${fmtDate(U.date)} tarihli öğünde alerjin olan içerik olabilir: ${al.map(a=>ALLERG.find(x=>x[0]===a)?.[1]||a).join(", ")}.`,`A meal on ${fmtDate(U.date)} may contain your allergens: ${al.map(a=>ALLERG.find(x=>x[0]===a)?.[2]||a).join(", ")}.`));save();}
  if(!keep)closeModal();render();toast(L("Öğüne eklendi","Added to meal"));}
@@ -702,7 +705,7 @@ function vMove(){const d=day(U.date),T=targets(),t=dayTotals(U.date);
 function setSteps(){const v=+document.getElementById("stp").value;if(!(v>=0))return;day(U.date).steps=Math.round(v);save(U.date);render();toast("👟 "+v);}
 function addSteps(n){day(U.date).steps+=n;save(U.date);render();}
 function addEx(){const id=document.getElementById("exs").value,m=+document.getElementById("exm").value;if(!(m>0))return;const e=EX.find(x=>x[0]===id);day(U.date).ex.push({id:e[0],name:L(e[1],e[2]),min:m,kcal:exKcal(e[3],m)});save(U.date);render();toast("🔥 +"+exKcal(e[3],m)+" kcal");}
-function delEx(i){day(U.date).ex.splice(i,1);save(U.date);render();}
+function delEx(i){const g=U.date,x=day(g).ex.splice(i,1)[0];save(g);render();if(x)silindi(()=>{day(g).ex.splice(i,0,x);save(g);});}
 
 /* ---------- kilo ---------- */
 function vWeight(){const ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);const P=S.profile;const cur=ws.length?ws[ws.length-1].kg:null;const first=ws.length?ws[0].kg:null;
@@ -720,7 +723,8 @@ function addWeight(){const v=+document.getElementById("wkg").value;if(!(v>=30&&v
  if(prevKg!=null&&Math.floor(first-prevKg)<Math.floor(lost)&&lost>=1)pushMsg("🏆",L("Beslenme Koçu","Nutrition Coach"),L(`Tebrikler: ${Math.floor(lost)} kg geride kaldı!`,`Congrats: ${Math.floor(lost)} kg down!`),L("Sabırla ve dengeli ilerliyorsun. Protein ve suyu korumaya devam et; hızdan çok sürdürülebilirlik kazandırır.","Steady and balanced progress. Keep protein and water up; consistency beats speed."));
  if(S.profile&&S.profile.targetW&&v<=S.profile.targetW&&S.profile.goal==="lose")pushMsg("🎉",L("Beslenme Koçu","Nutrition Coach"),L("Hedef kiloya ulaştın!","Target weight reached!"),L("Muhteşem! Şimdi profilinden hedefini 'Koru' yaparak yeni kilonu sabitleyebilirsin.","Amazing! Switch your goal to 'Maintain' in your profile to hold it."));
  save();render();toast("⚖️ "+v+" kg");}
-function delWeight(d){S.weights=S.weights.filter(w=>w.d!==d);save();render();}
+function sirayaKoy(a,i,x,ayni){if(!a.some(ayni))a.splice(Math.min(i,a.length),0,x);save();}
+function delWeight(d){const i=S.weights.findIndex(w=>w.d===d),x=S.weights[i];S.weights=S.weights.filter(w=>w.d!==d);save();render();if(x)silindi(()=>sirayaKoy(S.weights,i,x,w=>w.d===d));}
 
 /* ---------- sağlık ---------- */
 function vHealth(){const P=S.profile;if(!P)return `${freeBanner()}${panel(L("Sağlık","Health"),`<div class="empty">${L("Sağlık takibi kişisel profil ister: boy, kilo, yaş, cinsiyet, alerjiler.","Health tracking needs a personal profile: height, weight, age, sex, allergies.")}<br><br><button class="btn o" onclick="newProfile()">${L("Programını kur","Set up your program")}</button></div>`)}`;
@@ -743,7 +747,7 @@ function healthHistory(){const rows=[];for(const b of S.hlog.bp)rows.push([b.d,L
  rows.sort((a,b)=>a[0]<b[0]?1:-1);return rows.length?`<table class="fm">${rows.slice(0,25).map(r=>`<tr><td>${fmtDate(r[0],1)}</td><td>${r[1]}</td><td class="num"><b>${r[2]}</b></td><td style="width:30px"><button class="btn x" onclick="delLog('${r[3]}','${r[4]}')">✕</button></td></tr>`).join("")}</table>`:`<div class="empty">${L("Henüz ölçüm yok","No measurements yet")}</div>`;}
 function addBp(){const s=+document.getElementById("bps").value,di=+document.getElementById("bpd").value;if(!(s>60&&s<260&&di>30&&di<160)){toast(L("Geçerli değer gir","Enter valid values"));return;}upsertLog("bp",U.date,{s,di});save();render();}
 function addLog(kind,inp,key){const v=+document.getElementById(inp).value;if(!(v>0))return;upsertLog(kind,U.date,{[key]:v});save();render();}
-function delLog(kind,id){S.hlog[kind]=S.hlog[kind].filter(x=>x.id!==id);save();render();}
+function delLog(kind,id){const i=S.hlog[kind].findIndex(x=>x.id===id),x=S.hlog[kind][i];S.hlog[kind]=S.hlog[kind].filter(x=>x.id!==id);save();render();if(x)silindi(()=>sirayaKoy(S.hlog[kind],i,x,y=>y.id===id||(kind!=="bp"&&y.d===x.d)));}
 
 /* ---------- diyet listesi ---------- */
 function vPlan(){const P=S.profile;if(!P)return `${freeBanner()}${panel(L("Diyet listesi","Diet plan"),`<div class="empty">${L("Kişisel diyet listesi için önce programını kur (alerji ve hedeflerin dikkate alınır).","Set up your program first for a personal plan (allergies and goals are used).")}<br><br><button class="btn o" onclick="newProfile()">${L("Programını kur","Set up your program")}</button></div>`)}`;
@@ -793,7 +797,7 @@ function openMsg(id){const m=S.inbox.find(x=>x.id===id);if(!m)return;m.read=true
  openModal(`${m.av} ${esc(m.from)}`,`<h3 style="margin:0 0 6px">${esc(m.title)}</h3><div class="small muted">${new Date(m.ts).toLocaleString(S.lang==="en"?"en-GB":"tr-TR")}</div><div style="white-space:pre-wrap;margin-top:10px;line-height:1.5">${esc(m.body)}</div><div id="aicom">${m.ai?`<div class="info" style="white-space:pre-wrap">✨ ${esc(m.ai)}</div>`:""}</div>
  ${m.report&&SAMPLE&&!m.ai?`<button class="btn g" id="aib" style="margin-top:10px;width:100%" onclick="askCoach('${m.id}')">✨ ${L("Koçtan detaylı yorum iste","Ask the coach for a detailed review")}</button>`:""}
  <div class="row" style="margin-top:12px"><button class="btn x" onclick="delMsg('${m.id}')">🗑 ${L("Sil","Delete")}</button></div>`);render();}
-function delMsg(id){S.inbox=S.inbox.filter(x=>x.id!==id);save();closeModal();render();}
+function delMsg(id){const i=S.inbox.findIndex(x=>x.id===id),x=S.inbox[i];S.inbox=S.inbox.filter(x=>x.id!==id);save();closeModal();render();if(x)silindi(()=>sirayaKoy(S.inbox,i,x,y=>y.id===id));}
 async function askCoach(id){const m=S.inbox.find(x=>x.id===id);if(!m)return;const b=document.getElementById("aib"),out=document.getElementById("aicom");b.disabled=true;out.innerHTML=`<div class="info"><span class="spin"></span> ${L("Koç düşünüyor…","The coach is thinking…")}</div>`;
  const k=m.report,d=day(k);const items=SLOTS.map(s=>L(s[1],s[2])+": "+(d.meals[s[0]].map(i=>i.name+" "+r0(i.kcal)+"kcal").join(", ")||"-")).join("\n");
  try{const r=await SAMPLE(`Sen destekleyici ve gerçekçi bir diyetisyensin. Aşağıdaki günü değerlendir: neler iyi gitti, yarın için 3 somut ve uygulanabilir öneri. Aşırı kısıtlama, öğün atlama veya çok düşük kalori önerme. Kısa tut (en fazla 120 kelime). Dil: ${S.lang==="en"?"English":"Türkçe"}.\n${profileCtx()}\nGün özeti:\n${m.body}\nÖğünler:\n${items}`,{modelTier:"default"});
@@ -833,7 +837,7 @@ function vProf(){const P=S.profile;const T=targets();
 /* Sağlık verisi denemesi: HealthKit / Health Connect, salt okunur; kayıtlara yazmaz (www/saglik/ekran.js) */
 function saglikAc(){openModal(L("Sağlık verisi","Health data"),`<div id="saglikKutu" role="status"></div>`);import("./saglik/ekran.js").then(m=>m.ac(document.getElementById("saglikKutu"),S.lang)).catch(()=>toast(L("Açılamadı","Could not open")));}
 function resetAsk(){openModal(L("Tüm verileri sil","Delete all data"),`<p>${L("Profil, öğünler, kilo ve sağlık kayıtlarının hepsi silinecek. Bu geri alınamaz.","Profile, meals, weight and health logs will all be deleted. This can't be undone.")}</p><div class="row"><button class="btn" onclick="closeModal()">${L("Vazgeç","Cancel")}</button><button class="btn" style="background:linear-gradient(#e2574c,#9b1d14);color:#fff;border-color:#6b120c" onclick="doReset()">${L("Evet, sil","Yes, delete")}</button></div>`);}
-async function doReset(){const keys=Object.keys(S.days);const lang=S.lang;S={lang,mode:null,profile:null,days:{},weights:[],inbox:[],plan:null,hlog:{bp:[],glu:[],sleep:[],waist:[]},updatedAt:Date.now()};try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}try{window.GrafikAyar&&GrafikAyar.ayarla('oto');}catch(e){}
+async function doReset(){const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}const keys=Object.keys(S.days);const lang=S.lang;S={lang,mode:null,profile:null,days:{},weights:[],inbox:[],plan:null,hlog:{bp:[],glu:[],sleep:[],waist:[]},updatedAt:Date.now()};try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}try{window.GrafikAyar&&GrafikAyar.ayarla('oto');}catch(e){}
  if(DB&&UID){const col=DB.collection("data/users/"+UID);for(const k of keys){try{await col.doc("d-"+k).delete();}catch(e){}}try{await col.doc("main").set(mainPayload());}catch(e){}}
  try{const P=LN();if(P&&CAP()){const p=await P.getPending();if(p&&p.notifications&&p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});}}catch(e){}   // planlanmış hatırlatıcılar da silinir (gizlilik politikası)
  closeModal();U.screen="menu";render();toast(L("Veriler silindi","Data deleted"));}

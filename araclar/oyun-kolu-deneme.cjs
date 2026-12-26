@@ -57,6 +57,15 @@ let hata = 0; const h = (ok, m) => { console.log((ok ? 'tamam  ' : 'HATA   ') + 
     h(await say() === once, `Esc ve B ${gez} sekmede kayıt değiştirmedi (${once.length} harflik kaydın tamamı aynı)`);
     const gun = await y.evaluate(() => { const g = U.date; U.date = addDays(g, -1); render(); const b = document.querySelector('main button'); b.focus(); const o = U.date; b.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true })); return U.date === o && document.getElementById('modal').classList.contains('hidden'); });
     h(gun, 'düğmede Enter ayrıca Devam çalıştırmadı');
+    // Silinen kayıt "Geri al" ile aynı yerine döner; oyun kolunda B onu geri düğmesi sanmaz
+    const ga = await y.evaluate(() => { const g = U.date, d = day(g); d.meals.b.push({ name: 'A', kcal: 1 }, { name: 'B', kcal: 2 }, { name: 'C', kcal: 3 }); d.ex.push({ id: 'e1', name: 'E', min: 1, kcal: 1 });
+      if (!S.weights.some((w) => w.d === g)) S.weights.push({ d: g, kg: 80 }); S.hlog.bp.push({ d: g, id: 'bp1', s: 120, k: 80 }); S.inbox.push({ id: 'm1', t: 'x', d: g });
+      const oku = () => JSON.stringify([d.meals, d.ex, S.weights, S.hlog.bp, S.inbox]), sonuc = [];
+      for (const [ad, sil] of [['yemek', () => delItem('b', d.meals.b.length - 2)], ['egzersiz', () => delEx(0)], ['kilo', () => delWeight(g)], ['tansiyon', () => delLog('bp', 'bp1')], ['mesaj', () => delMsg('m1')]]) {
+        const o = oku(); sil(); const silinmis = oku() !== o; UygulamaKolu.geri(true); const b = document.querySelector('#toast button'), duruyor = !!b && oku() !== o; if (b) b.click(); if (!(silinmis && duruyor && oku() === o)) sonuc.push(ad); } return sonuc; });
+    const ayniGun = await y.evaluate(() => { const g = U.date; S.hlog.glu = [{ d: g, id: 'x1', v: 90 }]; delLog('glu', 'x1'); S.hlog.glu.push({ d: g, id: 'x2', v: 111 }); document.querySelector('#toast button').click(); return S.hlog.glu.length === 1 && S.hlog.glu[0].v === 111; });
+    h(ayniGun, 'aynı güne yeni ölçüm girildiyse Geri al ikinci kayıt oluşturmadı');
+    h(ga.length === 0, 'silinen kayıt Geri al ile yerine döndü ' + ga.join(', '));
   }
   h(ph.length === 0, 'sayfa hatasız ' + ph.slice(0, 3).join(' | '));
   await b.close(); console.log('oyun-kolu-deneme hata=' + hata); process.exit(hata ? 1 : 0);
