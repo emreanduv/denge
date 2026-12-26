@@ -22,7 +22,7 @@ def depo(tam):
             "mranduv_ses_ayar": '{"muzik":false}', "mranduv_grafik": "dusuk", "mranduv_grafik_oto": '{"s":"dusuk","t":9e15}', "mrAnduvTitresim": "0", "mranduv_yazi": "buyuk", "baska.uygulama": "kalsin"}
 KABUK = """(() => { const P = {}; for (const k of ['getPending', 'cancel', 'schedule', 'removeAllDeliveredNotifications']) P[k] = (a) => bildirim(k, JSON.stringify(a || {}));
   P.checkPermissions = async () => ({ display: 'granted' }); P.requestPermissions = P.checkPermissions; P.addListener = () => {};
-  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: P, Saglik: { geciciSil: () => bildirim('geciciSil', '{}') } } }; })()"""
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { LocalNotifications: P, Saglik: { geciciSil: async () => { if (await bildirim('geciciSil', '{}') === 'takili') return new Promise(() => {}); } } } }; })()"""
 BULUT = """window.claude = { use: async (n) => { if (n === 'user') return { id: async () => 'u' }; if (n !== 'db') return null;
   return { collection: () => ({ get: async () => { const d = await bulut('get', '', ''); if (d === null) throw { code: 'offline' }; return { docs: Object.keys(d).map((id) => ({ id, data: () => d[id] })) }; },
     doc: (id) => ({ set: (v) => bulut('set', id, JSON.stringify(v)), delete: () => bulut('delete', id, '') }) }) }; } }"""
@@ -46,9 +46,12 @@ def ac(ctx):
 def gir(s): s.evaluate("() => { U.screen = 'app'; U.tab = 'prof'; render(); }")
 def baglam(b, tam, kabuk, dil="tr", bulut=None):
     ctx = b.new_context(viewport={"width": 390, "height": 844}); ctx.route(lambda u: not u.startswith("http://127.0.0.1"), lambda r: r.abort())
-    bil = {"bekleyen": [], "cagri": []}
+    bil = {"bekleyen": [], "cagri": [], "bitti": 0, "takili": False}
     def f(ad, a):
         a = json.loads(a); bil["cagri"].append(ad)
+        if ad == "geciciSil":
+            if bil["takili"]: return "takili"
+            bil["bitti"] += 1
         if ad == "getPending": return {"notifications": list(bil["bekleyen"])}
         if ad == "schedule": bil["bekleyen"] += [{"id": n["id"]} for n in a["notifications"]]
         if ad == "cancel": k = {n["id"] for n in a["notifications"]}; bil["bekleyen"] = [n for n in bil["bekleyen"] if n["id"] not in k]
@@ -68,6 +71,26 @@ def baglam(b, tam, kabuk, dil="tr", bulut=None):
     s.evaluate("(d) => { for (const k in d) localStorage.setItem(k, d[k]); }", d); s.close()
     return ctx, bil
 SIL = ".btn[onclick='doReset()']"
+def cift(b):
+    """Hızlı çift dokunuş: Verilerimi sil düğmesi açılan sorunun "Evet, sil" düğmesinin tam altına getirilir"""
+    for en, by in ((360, 640), (390, 664)):
+        for dil in ("tr", "en"):
+            ctx, _ = baglam(b, True, False, dil); s = ac(ctx); s.set_viewport_size({"width": en, "height": by}); gir(s); s.wait_for_timeout(200)
+            for ms in (80, 200, 350, 500):
+                s.evaluate("() => { closeModal(); document.getElementById('altta')?.remove(); }"); s.wait_for_timeout(400); s.evaluate("() => { resetAsk(); }"); r = s.locator(SIL).bounding_box(); x, y = r["x"] + r["width"] / 2, r["y"] + r["height"] / 2
+                s.evaluate("""([x, y]) => { closeModal(); const e = document.getElementById('setErase'); e.id = 'eskiSil'; const k = e.cloneNode(true); e.id = 'setErase'; k.id = 'altta'; k.style.cssText = `position:fixed;z-index:5;left:${x - 60}px;top:${y - 18}px;width:120px;height:36px`; document.body.append(k); }""", [x, y]); s.wait_for_timeout(700)
+                # dokunuşlar sayfanın saatine göre: aralık makinenin yavaşlığından etkilenmez
+                r = s.evaluate("""async ([x, y, ms]) => { const bas = () => document.elementFromPoint(x, y).closest('button')?.click(); const ilk = document.elementFromPoint(x, y).closest('button')?.id; bas(); const t = performance.now(); while (performance.now() - t < ms) await new Promise((r) => setTimeout(r, 4)); const hedef = document.elementFromPoint(x, y).closest('button')?.getAttribute('onclick'); bas(); await new Promise((r) => setTimeout(r, 60)); bas(); return [ilk, hedef]; }""", [x, y, ms]); s.wait_for_timeout(400)
+                h(r == ["altta", "doReset()"] and FOTO in (s.evaluate(OKU).get("_denge-foto.v1") or ""), f"[{en}x{by}, {dil}] {ms} ms arayla dokunuş silmedi {r}")
+            s.evaluate("() => { closeModal(); }"); s.wait_for_timeout(500); s.evaluate("() => { resetAsk(); }"); s.wait_for_timeout(800); s.locator(SIL).click(); s.wait_for_timeout(700); h(not kalinti(s.evaluate(OKU), True), f"[{en}x{by}, {dil}] sonradan bilerek dokununca silindi"); ctx.close()
+def yarida(b):
+    """Uygulama yerel silme bitmeden kapanır: sonraki açılış dosyaları siler, kayda yazmaz; satın alım hiçbir an eksik kalmaz"""
+    ctx, bil = baglam(b, True, True); bil["takili"] = True; s = ac(ctx); gir(s); s.wait_for_timeout(400)
+    s.evaluate("""() => { window.iz = []; const a = Storage.prototype.setItem, r = Storage.prototype.removeItem, bak = () => { let f = 0; try { f = JSON.parse(localStorage.getItem('denge.v1')).full; } catch (e) {} iz.push(f === 1); }; Storage.prototype.removeItem = function (k) { r.call(this, k); bak(); }; resetAsk(); }""")
+    s.wait_for_timeout(800); s.locator(SIL).click(); s.wait_for_timeout(800); iz = s.evaluate("() => iz"); h(len(iz) > 5 and all(iz), f"[yarıda] satın alım her adımda duruyor ({len(iz)} adım)")
+    n = bil["cagri"].count("geciciSil"); s.close(); bil["takili"] = False; s = ctx.new_page(); s.goto(ADRES); s.wait_for_timeout(1500); d = s.evaluate(OKU)
+    h(bil["cagri"].count("geciciSil") == n + 1 and bil["bitti"] == 1, "[yarıda] sonraki açılışta dosyalar silindi"); h(not kalinti(d, True), f"[yarıda] işaret kalktı, kayda yazılmadı {kalinti(d, True)}")
+    s.reload(); s.wait_for_timeout(1000); h(bil["cagri"].count("geciciSil") == n + 1, "[yarıda] bitince bir daha denenmez"); ctx.close()
 def sil(b, tam, kabuk, dil):
     ad = f"[{'mağaza' if kabuk else 'web'}, {'Tam Sürüm' if tam else 'satın almamış'}, {dil}] "
     ctx, bil = baglam(b, tam, kabuk, dil); s = ac(ctx); iki = ac(ctx); gir(iki); iki.evaluate("() => { window.eskiSayfa = 1; }"); gir(s); s.bring_to_front()
@@ -86,7 +109,7 @@ def sil(b, tam, kabuk, dil):
         h(not acik() and FOTO in (s.evaluate(OKU).get("_denge-foto.v1") or ""), ad + f"{y} vazgeçirdi, kayıt duruyor"); s.evaluate("() => { document.getElementById('modal').classList.contains('hidden') || closeModal(); }")
     s.locator("#setErase").click(); m = s.locator("#modal").inner_text(); arz = ["Apple", "Health Connect"] + (["photo", "location", "settings"] if dil == "en" else ["fotoğraf", "konum", "ayar"]) + ([("Full Version" if dil == "en" else "Tam Sürüm")] if tam else [])
     h(all(x in m for x in arz), ad + "soru neyin silindiğini ve kaldığını söylüyor")
-    s.evaluate("() => { window.eskiSayfa = 1; }"); s.locator(SIL).click()
+    s.evaluate("() => { window.eskiSayfa = 1; }"); s.wait_for_timeout(700); s.locator(SIL).click()
     # ileti görünür görünmez, sayfa yenilenmeden: geç yazmalar ve arka plan olayları tek seferde
     r = s.evaluate("""async () => { const t = Date.now(); const m = () => (document.getElementById('silDurum') || {}).textContent || ''; while (!/silindi|deleted/.test(m()) && Date.now() - t < 6000) await new Promise((r) => setTimeout(r, 20));
       const ileti = m(); (%s)(); (%s)(true); (%s)(false); return [ileti, (%s)()]; }""" % (GEC, OLAY, OLAY, OKU))
@@ -104,14 +127,14 @@ def sil(b, tam, kabuk, dil):
 def hesap(b):
     bl = {"d": {"main": {"profile": {"name": "Gizli Ad"}, "updatedAt": 5}, "d-2026-11-11": {"water": 777, "updatedAt": 3}, "d-2026-12-01": {"water": 777, "updatedAt": 5}}}
     ctx, _ = baglam(b, True, False, bulut=bl); s = ac(ctx); s.wait_for_timeout(500); gir(s)
-    bl["kopuk"] = True; s.evaluate("() => resetAsk()"); s.locator(SIL).click(); s.wait_for_timeout(1500)
+    bl["kopuk"] = True; s.evaluate("() => resetAsk()"); s.wait_for_timeout(700); s.locator(SIL).click(); s.wait_for_timeout(1500)
     h(FOTO in (s.evaluate(OKU).get("_denge-foto.v1") or "") and "silinemedi" in s.locator("#toast").inner_text(), "[hesap] bağlantı yokken silindi denmedi, kayıt duruyor")
-    bl["kopuk"] = False; s.evaluate("() => { save('2026-12-01'); resetAsk(); }"); s.locator(SIL).click(); s.evaluate(OLAY, True); s.wait_for_timeout(4500)
+    bl["kopuk"] = False; s.evaluate("() => { save('2026-12-01'); resetAsk(); }"); s.wait_for_timeout(700); s.locator(SIL).click(); s.evaluate(OLAY, True); s.wait_for_timeout(4500)
     d = json.dumps(bl["d"]); h("777" not in d and "Gizli" not in d and list(bl["d"]) == ["main"] and bl["d"]["main"].get("full") == 1, f"[hesap] yalnız satın alım kaldı {d[:200]}")
     h("GIZLI" not in json.dumps(s.evaluate(OKU)), "[hesap] cihazda da silindi"); ctx.close()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or ("/opt/pw-browsers/chromium" if os.path.exists("/opt/pw-browsers/chromium") else None))
-    for ad, f in (("mağaza", lambda: sil(b, True, True, "tr")), ("web", lambda: sil(b, False, False, "en")), ("hesap", lambda: hesap(b))):
+    for ad, f in (("mağaza", lambda: sil(b, True, True, "tr")), ("web", lambda: sil(b, False, False, "en")), ("hesap", lambda: hesap(b)), ("çift dokunuş", lambda: cift(b)), ("yarıda", lambda: yarida(b))):
         try: f()
         except Exception as e: h(False, f"{ad}: yarıda kaldı: {str(e).splitlines()[0]}")
     b.close()

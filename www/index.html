@@ -281,14 +281,14 @@ function day(k){if(!S.days[k])S.days[k]={meals:{b:[],l:[],d:[],s:[]},photos:[],w
 let DB=null,UID=null,CLOUD="local";const dirty=new Set();let saveT=null;const chain={};
 /* Verilerimi sil: Denge'nin yazdığı her anahtar. Yeni bir kayıt eklenirse adı "denge." ya da "_denge-" ile başlamalı; ortak çekirdeklerinkiler tek tek yazılır (aynı adreste başka uygulamalar da olabilir, clear() kullanılmaz) */
 const ORTAK_KAYIT=["mranduv_ses_ayar","mranduv_grafik","mranduv_grafik_oto","mrAnduvTitresim","mranduv_yazi"];
+const SIL_ISARET="_denge-sil",YALNIZ_TAM=JSON.stringify({full:1});   // işaret: telefondaki dosya ve bildirim silme bitmedi, sonraki açılışta sürer
 let kayitSilindi=false;const asilYaz=Storage.prototype.setItem;
 function kayitKapat(){kayitSilindi=true;clearTimeout(saveT);dirty.clear();Storage.prototype.setItem=function(){};}   // sayfa yenilenene dek hiçbir yerden (zamanlayıcı, konum, barkod, ortak çekirdek) geri yazılmaz
 function yerelSil(){let eski="";try{eski=localStorage.getItem(LS)||"";if(JSON.parse(eski).full)S.full=1;}catch(e){}
- const kalan=S.full?JSON.stringify({full:1}):"";   // yalnız satın alım kalır
- for(const k of Object.keys(localStorage))if((k.startsWith("denge.")||k.startsWith("_denge-")||ORTAK_KAYIT.includes(k))&&!(k===LS&&kalan&&eski===kalan))localStorage.removeItem(k);
- if(kalan&&eski!==kalan)asilYaz.call(localStorage,LS,kalan);}
+ if(S.full&&eski!==YALNIZ_TAM)asilYaz.call(localStorage,LS,YALNIZ_TAM);   // yalnız satın alım kalır: önce o yazılır, sonra gerisi silinir
+ for(const k of Object.keys(localStorage))if((k.startsWith("denge.")||k.startsWith("_denge-")||ORTAK_KAYIT.includes(k))&&k!==SIL_ISARET&&!(k===LS&&S.full))localStorage.removeItem(k);}
 /* Veriler başka sekmede silindi: bu sekme elindeki eski kaydı geri yazmasın, baştan açılsın */
-addEventListener("storage",e=>{if(kayitSilindi||!((e.key===LS&&e.newValue===null)||e.key===null))return;kayitKapat();setTimeout(()=>location.reload(),300);});
+addEventListener("storage",e=>{if(kayitSilindi||!((e.key===LS&&(e.newValue===null||e.newValue===YALNIZ_TAM))||e.key===null))return;kayitKapat();setTimeout(()=>location.reload(),300);});
 function yerelYaz(){if(kayitSilindi)return;const f={};for(const k in S.days){const p=S.days[k].photos;if(p&&p.length)f[k]=p;}
  try{localStorage.setItem(LS,JSON.stringify(S,(key,v)=>key==="photos"?undefined:v));}catch(e){}
  try{localStorage.setItem(LSF,JSON.stringify(f));}catch(e){try{localStorage.removeItem(LSF);}catch(_){}}
@@ -847,10 +847,12 @@ function vProf(){const P=S.profile;const T=targets();
  <div class="row" style="margin-top:8px"><button class="btn x" id="setErase" onclick="resetAsk()">🗑 ${L("Verilerimi sil","Delete my data")}</button><a class="btn" style="text-decoration:none" href="https://emreanduv.github.io/denge/gizlilik.html" target="_blank" rel="noopener">🔒 ${L("Gizlilik","Privacy")}</a><span class="small muted" style="margin-left:auto">${L("Sürüm","Version")} ${VERSION}</span></div>`)}</div>${notifPanel()}`;}
 /* Sağlık verisi denemesi: HealthKit / Health Connect, salt okunur; kayıtlara yazmaz (www/saglik/ekran.js) */
 function saglikAc(){openModal(L("Sağlık verisi","Health data"),`<div id="saglikKutu" role="status"></div>`);import("./saglik/ekran.js").then(m=>m.ac(document.getElementById("saglikKutu"),S.lang)).catch(()=>toast(L("Açılamadı","Could not open")));}
+let silAcildi=0;   // soru açılır açılmaz gelen dokunuş (hızlı çift dokunuş, tuş tekrarı, kol) silmez; her erken dokunuş süreyi baştan başlatır
+function silErken(){const t=Math.min(performance.now(),(window.event&&window.event.timeStamp)||Infinity);if(t-silAcildi>=600)return false;silAcildi=performance.now();return true;}
 function resetAsk(){const saglik=L("Apple Sağlık ve Health Connect'teki kayıtlarına dokunulmaz; Denge onları yalnız okur.","Your records in Apple Health and Health Connect are not touched; Denge only reads them.");
  openModal(L("Tüm verileri sil","Delete all data"),`<p>${L("Profilin, öğünlerin ve fotoğrafları, su, hareket, kilo ve sağlık kayıtların, okuttuğun barkodlar, kayıtlı konumun, ayarların ve hatırlatıcıların Denge'den silinecek. Bu geri alınamaz.","Your profile, meals and their photos, water, activity, weight and health logs, scanned barcodes, saved location, settings and reminders will be deleted from Denge. This can't be undone.")}</p><p class="small">${S.full?L("Tam Sürüm açık kalır. ","The Full Version stays unlocked. "):""}${saglik}</p><div class="row" id="silSor"><button class="btn" onclick="closeModal()">${L("Vazgeç","Cancel")}</button><button class="btn" style="background:linear-gradient(#e2574c,#9b1d14);color:#fff;border-color:#6b120c" onclick="doReset()">${L("Evet, sil","Yes, delete")}</button></div>`);
  try{if(!(history.state&&history.state.silSor))history.pushState({silSor:1},"");}catch(e){}   // tarayıcının geri düğmesi de vazgeçer
- document.querySelector("#silSor button").focus();}
+ document.querySelector("#silSor button").focus();silAcildi=performance.now();}
 addEventListener("popstate",()=>{if(document.getElementById("silSor"))closeModal();});
 const sureli=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("sure")),ms))]);
 const bekle=ms=>new Promise(r=>setTimeout(r,ms));
@@ -862,13 +864,16 @@ async function bildirimSil(){const P=LN();if(!P||!CAP())return;for(let i=0;notif
  const p=await P.getPending();if(p&&p.notifications&&p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});
  if(P.removeAllDeliveredNotifications)await P.removeAllDeliveredNotifications();}   // bildirim merkezindekilerde ad yazabilir
 async function geciciSil(){if(!CAP())return;const C=window.Capacitor,P=C.Plugins.Saglik||(C.registerPlugin&&C.registerPlugin("Saglik"));if(P)await P.geciciSil();}   // kameranın tam boy fotoğraf dosyaları ve ağ önbelleği
-async function doReset(){if(kayitSilindi)return;const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}
+async function telefondaSil(){const kalan=[];try{await sureli(bildirimSil(),8000);}catch(e){kalan.push(L("hatırlatıcılar","reminders"));}try{await sureli(geciciSil(),8000);}catch(e){kalan.push(L("geçici fotoğraf dosyaları","temporary photo files"));}
+ if(!kalan.length)localStorage.removeItem(SIL_ISARET);return kalan;}
+async function silmeyiBitir(){try{if(!CAP()||!localStorage.getItem(SIL_ISARET))return;}catch(e){return;}await telefondaSil();notifBusy=false;scheduleNotifs();}   // silme yarıda kaldıysa (uygulama kapandı) açılışta sürer, kayda dokunmaz
+async function doReset(){if(kayitSilindi||silErken())return;const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}
  kayitSilindi=true;clearTimeout(saveT);try{history.replaceState(null,"");}catch(e){}silMesaj(L("Siliniyor…","Deleting…"));
  try{await sureli(bulutSil(),20000);}catch(e){kayitSilindi=false;closeModal();save();toast(L("Hesabındaki kopya silinemedi. İnterneti kontrol edip yeniden dene.","The copy in your account couldn't be deleted. Check your connection and try again."));return;}
- kayitKapat();yerelSil();
- const kalan=[];try{await sureli(bildirimSil(),8000);}catch(e){kalan.push(L("hatırlatıcılar","reminders"));}try{await sureli(geciciSil(),8000);}catch(e){kalan.push(L("geçici fotoğraf dosyaları","temporary photo files"));}
+ kayitKapat();if(CAP())try{asilYaz.call(localStorage,SIL_ISARET,"1");}catch(e){}yerelSil();
+ const kalan=await telefondaSil();
  try{window.parent!==window&&window.parent.YR&&window.parent.YR.sofraDegisti&&window.parent.YR.sofraDegisti();}catch(e){}
- silMesaj(kalan.length?L("Kayıtların silindi ama şunlar silinemedi: ","Your records were deleted, but these could not be: ")+kalan.join(", ")+L(". Verilerimi sil'i bir kez daha dene.",". Please try Delete my data once more."):L("Verilerin silindi.","Your data has been deleted."));
+ silMesaj(kalan.length?L("Kayıtların silindi ama şunlar silinemedi: ","Your records were deleted, but these could not be: ")+kalan.join(", ")+L(". Denge bir sonraki açılışta kendisi yeniden deneyecek.",". Denge will try again by itself the next time it opens."):L("Verilerin silindi.","Your data has been deleted."));
  await bekle(kalan.length?5000:1500);yerelSil();location.reload();}
 
 /* ================= MAĞAZA SÜRÜMÜ: Tam Sürüm, rehber, paylaş, puan, görüş ================= */
@@ -978,7 +983,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 setTimeout(()=>{const P=LN();if(P&&CAP()){scheduleNotifs();try{P.addListener("localNotificationActionPerformed",a=>{const k=a&&a.notification&&a.notification.extra&&a.notification.extra.kind;if(U.screen==="app"&&k==="water")go("water");});}catch(e){}}},1500);
 
 /* ---------- başlat ---------- */
-render();initAI();const BULUT=initCloud();
+render();initAI();const BULUT=initCloud();silmeyiBitir();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush();});
 </script>
 <script>/* Ekran uyanık kalsın (web) */(function(){var k=null;function al(){try{if(!k&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(x){k=x;x.addEventListener('release',function(){k=null;});}).catch(function(){});}catch(e){}}['pointerdown','keydown','touchend'].forEach(function(e){addEventListener(e,al,{passive:true});});document.addEventListener('visibilitychange',al);al();})();</script>
