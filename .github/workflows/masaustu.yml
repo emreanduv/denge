@@ -1,0 +1,80 @@
+name: "Masaüstü (Windows, macOS, Linux)"
+# Electron kabuğu (desktop/) + oyun. Her derlemede paketlenmiş oyun üç sistemde de gerçekten açılıp denenir.
+# PR'da yalnız derler ve dener (çıktı 7 gün durur). Elle çalıştırılınca main'den derler ve GitHub Release'e koyar.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name: { description: "Sürüm (package.json ile aynı)", required: true }
+  pull_request:
+    paths: ["desktop/**", "araclar/masaustu-deneme.cjs", ".github/workflows/masaustu.yml"]
+permissions:
+  contents: read
+concurrency: { group: "masaustu-${{ github.ref }}", cancel-in-progress: true }
+# Uygulama dosyasının adı Türkçe harfsizdir: macOS'ta ğ, ı, ş geçen paket açılışta çöküyordu; görünen ad Türkçedir.
+jobs:
+  derle:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, cmd: "dist:win", ad: windows, exe: "desktop/dist/win-unpacked/Denge.exe" }
+          - { os: macos-latest, cmd: "dist:mac", ad: macos, exe: "desktop/dist/mac-universal/Denge.app/Contents/MacOS/Denge" }
+          - { os: ubuntu-latest, cmd: "dist:linux", ad: linux, exe: "desktop/dist/linux-unpacked/Denge" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Yayın öncesi kontrol (main dalı, özellikler eksiksiz, sürüm geri gitmiyor)
+        if: github.event_name == 'workflow_dispatch' && matrix.ad == 'linux'
+        env: { SURUM: "${{ inputs.version_name }}" }
+        run: bash araclar/yayin-kontrol.sh "$SURUM"
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Uygulamayı kabuğa kopyala (görüş adresi repo değişkeninden, iOS'taki gibi)
+        env: { FM: "${{ vars.FEEDBACK_MAIL }}" }
+        run: |
+          cp -r www desktop/www
+          printf "window.FEEDBACK_MAIL='%s';\n" "$FM" > desktop/www/iletisim.js
+          node -e "const f='desktop/package.json',p=require('./'+f);p.version=require('./package.json').version;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+      - name: Derle
+        working-directory: desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false", CSC_FOR_PULL_REQUEST: "true" }   # PR'da da geçici imza (anahtar yok); imzasız uygulama Apple işlemcili Mac'te açılmaz
+        run: npm ci --no-audit --no-fund && npm run ${{ matrix.cmd }}
+      - name: Paketlenmiş oyunu aç ve dene
+        env: { EXE: "${{ matrix.exe }}" }
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright-core@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1920x1080x24" node araclar/masaustu-deneme.cjs "$EXE" goruntu
+          else node araclar/masaustu-deneme.cjs "$EXE" goruntu; fi
+      - name: macOS imzası (geçici imza; Apple noter onayı yok)
+        if: matrix.ad == 'macos'
+        run: codesign --verify --deep --strict --verbose=2 "desktop/dist/mac-universal/Denge.app"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: "goruntu-${{ matrix.ad }}", path: goruntu, if-no-files-found: ignore, retention-days: 7 }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: "paket-${{ matrix.ad }}"
+          path: |
+            desktop/dist/${{ matrix.ad }}-*.zip
+            desktop/dist/${{ matrix.ad }}-*.tar.gz
+            desktop/dist/${{ matrix.ad }}-*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+  surum:
+    needs: derle
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { path: paket, pattern: "paket-*", merge-multiple: true }
+      - name: GitHub Release
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ inputs.version_name }}" }
+        run: |
+          ls -l paket/windows-*.zip paket/macos-*.zip paket/linux-*.tar.gz paket/linux-*.AppImage   # biri eksikse sürüm açılmaz
+          gh release create "masaustu-$V" -R "$GITHUB_REPOSITORY" --title "Masaüstü $V" --notes "Windows, macOS ve Linux paketleri" --prerelease --target "$GITHUB_SHA" 2>/dev/null || true
+          gh release upload "masaustu-$V" paket/* -R "$GITHUB_REPOSITORY" --clobber
