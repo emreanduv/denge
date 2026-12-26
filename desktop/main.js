@@ -23,7 +23,8 @@ function pencereYaz() {
   const n = win.getNormalBounds();
   try { fs.writeFileSync(PENCERE(), JSON.stringify({ en: n.width, boy: n.height, tamEkran: win.isFullScreen() })); } catch (e) { /* yazılamazsa varsayılan boy */ }
 }
-const disari = (adres) => { if (/^(https:|mailto:)/i.test(adres)) shell.openExternal(adres); };
+let sonAdres = '', sonAn = 0;   // window.open reddedilince uygulama aynı adresi bir de location ile açar: tarayıcıda iki sekme açılmasın
+const disari = (adres) => { if (!/^(https:|mailto:)/i.test(adres) || (adres === sonAdres && Date.now() - sonAn < 1000)) return; sonAdres = adres; sonAn = Date.now(); shell.openExternal(adres); };
 const tamEkran = () => { if (win) win.setFullScreen(!win.isFullScreen()); };
 
 function pencereAc() {
@@ -72,7 +73,7 @@ async function dosyaVer(istek) {
 function menuKur() {
   Menu.setApplicationMenu(process.platform !== 'darwin' ? null : Menu.buildFromTemplate([
     { label: OYUN.ad, submenu: [{ role: 'togglefullscreen', label: 'Tam Ekran · Full Screen' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { type: 'separator' }, { role: 'quit' }] },
-    { role: 'windowMenu' }
+    { role: 'editMenu' }, { role: 'windowMenu' }
   ]));
 }
 

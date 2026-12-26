@@ -1,4 +1,4 @@
-/* uygulama-kolu.js v1 — Mr. Anduv! uygulamalarında oyun kolu ve Esc (G111, G166). Oyunların ortak oyun-kolu.js çekirdeğinin üstüne kurulur;
+/* uygulama-kolu.js v2 — Mr. Anduv! uygulamalarında oyun kolu ve Esc (G111, G166). Oyunların ortak oyun-kolu.js çekirdeğinin üstüne kurulur;
    Denge, Nutuk Salonu ve Yaşam Rehberi'nde BİREBİR aynıdır. Döngü ancak kol bağlanınca başlar (telefonda pil yemesin); kol yokken yalnız Esc dinlenir.
    Yön haçı / sol çubuk düğmeler arasında gezer, gidecek düğme yoksa sayfayı kaydırır · sağ çubuk kaydırır · A basar · B ve Esc açık pencereyi kapatır ya da geri döner.
    LB/RB sekme değiştirir (betik etiketindeki data-sekme seçicisi) · seçim ve sayı kutusunda A açar, yukarı/aşağı ve LB/RB değiştirir, A onaylar, B vazgeçer.
@@ -61,10 +61,15 @@
   }
 
   /* ---- geri: açık pencerenin kapatma düğmesi, yoksa bir önceki sayfa, modülde çıkış ---- */
-  var KAPAT = /^\s*(✕|✖|×|Kapat|Close|Vazgeç|Cancel|Anladım|Got it|Tamam|OK)\s*$/i, GERI = /^\s*(‹|←|Geri|Back)/i;
+  // ✕ tek başına yetmez: kayıt silme düğmeleri de ✕'dir (Denge'de Esc egzersizi siliyordu). Düğmenin adı, kimliği ya da eylemi "kapat" demeli.
+  var KAPAT = /^\s*(((Kapat|Close)\s*[✕✖×]?)|Vazgeç|Cancel|Anladım|Got it)\s*$/i, CARPI = /^\s*[✕✖×]\s*$/, GERI = /^\s*([‹←]\s*\S|Geri|Back)/i;
+  function kapatir(x) {
+    var ad = x.getAttribute('aria-label') || ''; if (/^(kapat|close)$/i.test(ad) || KAPAT.test(x.textContent)) return true;
+    return CARPI.test(x.textContent) && /kapat|close/i.test([x.id, x.className, x.getAttribute('onclick') || ''].concat(Object.keys(x.dataset).map(function (k) { return x.dataset[k]; })).join(' '));
+  }
   function geri(yalnizPencere) {
     var d = document.querySelector('dialog[open]'), l = [].filter.call((d || document).querySelectorAll('button,a[href],[role=button]'), gor);
-    var b = l.filter(function (x) { return KAPAT.test(x.textContent) || /^(kapat|close)$/i.test(x.getAttribute('aria-label') || ''); })[0]; if (b) { b.click(); return true; }
+    var b = l.filter(kapatir)[0]; if (b) { b.click(); return true; }
     if (d) { d.close(); return true; } if (yalnizPencere) return false;
     b = l.filter(function (x) { return GERI.test(x.textContent) || /^(geri|back)/i.test(x.getAttribute('aria-label') || ''); })[0]; if (b) { b.click(); return true; }
     if (UST) { UST.cik(); return true; } if (location.hash.length > 2) history.back(); return true;
