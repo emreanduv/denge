@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Marka ve başka oyun adı denetimi (HUKUK; Emre, 24 Aralık 2026).
+"""Marka ve başka oyun adı denetimi (HUKUK 6, G167).
 
-Ders: CBM 4.29.10'un Google Play sürüm notuna "FM2010 hissi" yazıldı. Başka bir oyunun adı kuralımıza aykırıdır ve
-kendimizi ihbar etmek demektir. Bu araç oyuncunun ve mağazanın gördüğü her metni tarar: mağaza metinleri ve sürüm
-notları (store/, metadata), HTML, JS/TS/GDScript içindeki yazılar, JSON veri, bildirim paketleri.
+Oyun içi metin, mağaza metni, sürüm notu ve tanıtımda başka oyun ya da marka adı geçmez; ürünlerimizi kendi sözümüzle anlatırız.
+Bu araç oyuncunun ve mağazanın gördüğü her metni tarar: mağaza metinleri ve sürüm notları (store/, metadata), HTML, JS/TS/GDScript içindeki yazılar, JSON veri, bildirim paketleri.
 Kodun içindeki yorumlar (// … , /* … */, # …) taranmaz: onlar iç not, oyuncu görmez.
 
 Kullanım:
@@ -29,7 +28,7 @@ ATLA_DOSYA = re.compile(r"(\.min\.js$|LISANS|LICENSE|CLAUDE\.md$|AGENTS\.md$|REA
 
 
 def liste_oku(yol):
-    """Desenler büyük/küçük harf duyarsızdır ("fm2010 hissi" de yakalanır). Duyarlı olması gereken satırın başına
+    """Desenler büyük/küçük harf duyarsızdır. Duyarlı olması gereken satırın başına
     `BUYUK:` yazılır (ör. davul anlamındaki "daf" yakalanmasın diye DAF)."""
     d = []
     for s in open(yol, encoding="utf-8"):

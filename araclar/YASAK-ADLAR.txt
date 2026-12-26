@@ -1,10 +1,10 @@
-# Yasak adlar (HUKUK 2. ve 6. madde; Emre, 24 Aralık 2026: "başka marka ismi kuralımıza aykırı, kendi kendimizi ihbar ve ifşa etmiş oluyoruz").
-# Oyun içi metinde, mağaza metninde (App Store, Google Play, Steam, Meta), sürüm notunda, bildirimde, vitrinde ve
-# tanıtım metninde geçmez. "X hissi", "X gibi", "X tarzı" diye anmak da yasaktır: kendi sözümüzle anlatırız.
+# Yasak adlar (HUKUK 2. ve 6. madde, G167).
+# Oyun içi metin, mağaza metni, sürüm notu ve tanıtımda başka oyun ya da marka adı geçmez; ürünlerimizi kendi sözümüzle anlatırız.
+# Bildirim, vitrin, karşılaştırma ve benzetme de buna dahildir.
 # Her satır bir düzenli ifadedir (Python). Büyük/küçük harf duyarsızdır; Türkçe İ/ı eşitlenir. Duyarlı olacaksa başına BUYUK: yazılır.
 # Tür adı da olan markalar ("football manager", "hill climb racing" genel tür sözü) ve kısaltmalar BUYUK: ile yalnız özgün yazılışıyla yakalanır.
 # # ile başlayan satır açıklamadır.
-# İzinli: Emre'nin kendi hesap ve platform adları (YouTube / Spotify / Apple Music / Amazon Music / Mr. Anduv!), mağaza adları
+# İzinli: kendi hesap ve platform adlarımız (YouTube / Spotify / Apple Music / Amazon Music / Mr. Anduv!), mağaza adları
 # (App Store, Google Play, Steam, Meta Quest), platform API adları (Apple Health, Sağlık uygulaması, iCloud).
 # Denetim: ortak/marka-denetimi.py <repo>...  (bulursa çıkış 1, derleme durur).
 
