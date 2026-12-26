@@ -1,6 +1,7 @@
 import Capacitor
 import Foundation
 import HealthKit
+import WebKit
 
 /// Salt okunur sağlık verisi (HealthKit). Yazma izni istenmez, veri cihazdan çıkmaz.
 /// Çıktı Android'deki SaglikPlugin.kt ile aynı biçimdedir; hesap www/js/saglik.js'tedir.
@@ -12,7 +13,8 @@ public class SaglikPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "durum", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "izinIste", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "oku", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "ayarlariAc", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "ayarlariAc", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "geciciSil", returnType: CAPPluginReturnPromise)
     ]
 
     private let depo = HKHealthStore()
@@ -46,6 +48,20 @@ public class SaglikPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func ayarlariAc(_ call: CAPPluginCall) {
         // iPhone'da sağlık izinleri Ayarlar › Sağlık › Veri Erişimi altındadır; oraya doğrudan geçiş yoktur.
         call.resolve(["acildi": false])
+    }
+
+    /// "Verilerimi sil": kameradan seçilen fotoğrafın geçici dosyaları ve sayfanın ağ önbelleği. Sağlık verisine dokunmaz.
+    @objc func geciciSil(_ call: CAPPluginCall) {
+        let dosya = FileManager.default
+        var kalan = 0
+        for f in (try? dosya.contentsOfDirectory(at: dosya.temporaryDirectory, includingPropertiesForKeys: nil)) ?? [] {
+            do { try dosya.removeItem(at: f) } catch { kalan += 1 }
+        }
+        DispatchQueue.main.async {
+            WKWebsiteDataStore.default().removeData(ofTypes: [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache], modifiedSince: .distantPast) {
+                if kalan > 0 { call.reject("Silinemeyen geçici dosya: \(kalan)", "GECICI") } else { call.resolve() }
+            }
+        }
     }
 
     @objc func oku(_ call: CAPPluginCall) {

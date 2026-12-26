@@ -279,16 +279,26 @@ function day(k){if(!S.days[k])S.days[k]={meals:{b:[],l:[],d:[],s:[]},photos:[],w
 
 /* ================= KAYIT (yerel + bulut) ================= */
 let DB=null,UID=null,CLOUD="local";const dirty=new Set();let saveT=null;const chain={};
-function yerelYaz(){const f={};for(const k in S.days){const p=S.days[k].photos;if(p&&p.length)f[k]=p;}
+/* Verilerimi sil: Denge'nin yazdığı her anahtar. Yeni bir kayıt eklenirse adı "denge." ya da "_denge-" ile başlamalı; ortak çekirdeklerinkiler tek tek yazılır (aynı adreste başka uygulamalar da olabilir, clear() kullanılmaz) */
+const ORTAK_KAYIT=["mranduv_ses_ayar","mranduv_grafik","mranduv_grafik_oto","mrAnduvTitresim","mranduv_yazi"];
+let kayitSilindi=false;const asilYaz=Storage.prototype.setItem;
+function kayitKapat(){kayitSilindi=true;clearTimeout(saveT);dirty.clear();Storage.prototype.setItem=function(){};}   // sayfa yenilenene dek hiçbir yerden (zamanlayıcı, konum, barkod, ortak çekirdek) geri yazılmaz
+function yerelSil(){let eski="";try{eski=localStorage.getItem(LS)||"";if(JSON.parse(eski).full)S.full=1;}catch(e){}
+ const kalan=S.full?JSON.stringify({full:1}):"";   // yalnız satın alım kalır
+ for(const k of Object.keys(localStorage))if((k.startsWith("denge.")||k.startsWith("_denge-")||ORTAK_KAYIT.includes(k))&&!(k===LS&&kalan&&eski===kalan))localStorage.removeItem(k);
+ if(kalan&&eski!==kalan)asilYaz.call(localStorage,LS,kalan);}
+/* Veriler başka sekmede silindi: bu sekme elindeki eski kaydı geri yazmasın, baştan açılsın */
+addEventListener("storage",e=>{if(kayitSilindi||!((e.key===LS&&e.newValue===null)||e.key===null))return;kayitKapat();setTimeout(()=>location.reload(),300);});
+function yerelYaz(){if(kayitSilindi)return;const f={};for(const k in S.days){const p=S.days[k].photos;if(p&&p.length)f[k]=p;}
  try{localStorage.setItem(LS,JSON.stringify(S,(key,v)=>key==="photos"?undefined:v));}catch(e){}
  try{localStorage.setItem(LSF,JSON.stringify(f));}catch(e){try{localStorage.removeItem(LSF);}catch(_){}}
  try{const k=dk(new Date()),d=day(k),T=targets();localStorage.setItem("_denge-ozet",JSON.stringify({tarih:k,kcal:Math.round(dayTotals(k).kcal),hedef:T.kcal+Math.round((dayTotals(k).act||0)*0.5),su:d.water||0,suHedef:waterTarget(k),adim:d.steps||0,adimHedef:(S.profile&&S.profile.stepGoal)||8000}));}catch(e){}
  try{window.parent&&window.parent.YR&&window.parent.YR.sofraDegisti&&window.parent.YR.sofraDegisti();}catch(e){}}
-function save(which){S.updatedAt=Date.now();if(which&&which!=="main"){day(which).updatedAt=Date.now();dirty.add("d-"+which);}dirty.add("main");
+function save(which){if(kayitSilindi)return;S.updatedAt=Date.now();if(which&&which!=="main"){day(which).updatedAt=Date.now();dirty.add("d-"+which);}dirty.add("main");
  yerelYaz();
  clearTimeout(saveT);saveT=setTimeout(flush,900);}
 function mainPayload(){return{full:S.full||0,lang:S.lang,mode:S.mode,profile:S.profile,weights:S.weights,inbox:S.inbox.slice(0,80),plan:S.plan,hlog:S.hlog,updatedAt:S.updatedAt};}
-function flush(){if(!DB||!UID)return;const col=DB.collection("data/users/"+UID);
+function flush(){if(kayitSilindi||!DB||!UID)return;const col=DB.collection("data/users/"+UID);
  for(const name of [...dirty]){dirty.delete(name);
   const body=name==="main"?mainPayload():JSON.parse(JSON.stringify(S.days[name.slice(2)]||{}));
   chain[name]=(chain[name]||Promise.resolve()).then(()=>col.doc(name).set(body)).then(()=>setCloud("cloud")).catch(e=>{if(e&&e.code==="quota_exceeded")toast(L("Bulut kotası doldu; veriler bu cihazda tutuluyor.","Cloud storage full; data kept on this device."));setCloud("local");});}}
@@ -577,7 +587,7 @@ async function bkAra(raw){const out=document.getElementById("bout");let c=String
  BK.kod=c;const ca=bkCache();if(ca[c]){BK.urun=ca[c];bkGoster();return;}
  out.innerHTML=`<div class="small muted">${L("Aranıyor…","Looking up…")}</div>`;
  try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),9000);
-  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_tr,product_name_en,brands,nutriments,serving_quantity,allergens_tags`,{signal:ctl.signal});clearTimeout(tm);
+  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_tr,product_name_en,brands,nutriments,serving_quantity,allergens_tags`,{signal:ctl.signal,cache:"no-store"});clearTimeout(tm);
   const j=await r.json();if(!j||j.status!==1||!j.product){out.innerHTML=`<div class="warn">${L("Bu barkod Open Food Facts'te yok. Besin ara ya da elle gir.","This barcode isn't in Open Food Facts. Search a food or enter it manually.")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="closeModal();openSearch('${autoSlot()}')">🔎 ${L("Besin ara","Search food")}</button><button class="btn sm" onclick="closeModal();openManual('${autoSlot()}')">✍️ ${L("Elle gir","Manual")}</button></div>`;return;}
   const u=bkUrun(j.product);if(!u.kcal){out.innerHTML=`<div class="warn">${L("Ürün bulundu ama kalori bilgisi girilmemiş: ","Product found but no calorie data: ")}${esc(u.ad||c)}. ${L("Ambalajdaki değerle elle gir.","Enter it manually from the label.")}</div>`;return;}
   BK.urun=u;const yeni=bkCache();yeni[c]=u;const ks=Object.keys(yeni);if(ks.length>200)delete yeni[ks[0]];try{localStorage.setItem("_denge-barkod",JSON.stringify(yeni));}catch(e){}bkGoster();}
@@ -608,7 +618,7 @@ function addItems(slot,items,photo,keep){const d=day(U.date);for(const it of ite
  if(!keep)closeModal();render();toast(L("Öğüne eklendi","Added to meal"));}
 function slotSel(id,cur){return `<select id="${id}">${SLOTS.map(s=>{const se=slotEtiket(s,U.date);return `<option value="${s[0]}" ${s[0]===cur?"selected":""}>${se[2]} ${L(se[0],se[1])}</option>`;}).join("")}</select>`;}
 function openModal(title,body){const m=document.getElementById("modal");m.innerHTML=`<section class="panel"><div class="ph"><span>${title}</span><span class="r"><button class="btn sm" onclick="closeModal()">✕</button></span></div><div class="pb">${body}</div></section>`;m.classList.remove("hidden");m.onclick=e=>{if(e.target===m)closeModal();};}
-function closeModal(){const m=document.getElementById("modal");m.classList.add("hidden");m.innerHTML="";if(PH.ctl){PH.ctl.abort();PH.ctl=null;}}
+function closeModal(){const m=document.getElementById("modal");m.classList.add("hidden");m.innerHTML="";if(history.state&&history.state.silSor)history.back();if(PH.ctl){PH.ctl.abort();PH.ctl=null;}}
 
 /* besin arama */
 function openSearch(slot){PH.pend=false;PH.thumb=null;openModal(L("Besin ara","Search food"),`<div class="row"><div style="flex:1;min-width:160px">${slotSel("sslot",slot)}</div></div><input id="sq" style="margin-top:8px" placeholder="${L("ör. simit, mercimek, tavuk…","e.g. simit, lentil, chicken…")}" oninput="renderSearch()" autofocus><div id="sres" style="margin-top:8px;max-height:52vh;overflow:auto"></div><div class="small muted" style="margin-top:6px">${L("Değerler 100 g başına USDA FoodData Central ve TÜRKOMP referanslarından, yaklaşık.","Values per 100 g from USDA FoodData Central and TÜRKOMP references, approximate.")}</div>`);renderSearch();setTimeout(()=>document.getElementById("sq")?.focus(),50);}
@@ -837,11 +847,29 @@ function vProf(){const P=S.profile;const T=targets();
  <div class="row" style="margin-top:8px"><button class="btn x" id="setErase" onclick="resetAsk()">🗑 ${L("Verilerimi sil","Delete my data")}</button><a class="btn" style="text-decoration:none" href="https://emreanduv.github.io/denge/gizlilik.html" target="_blank" rel="noopener">🔒 ${L("Gizlilik","Privacy")}</a><span class="small muted" style="margin-left:auto">${L("Sürüm","Version")} ${VERSION}</span></div>`)}</div>${notifPanel()}`;}
 /* Sağlık verisi denemesi: HealthKit / Health Connect, salt okunur; kayıtlara yazmaz (www/saglik/ekran.js) */
 function saglikAc(){openModal(L("Sağlık verisi","Health data"),`<div id="saglikKutu" role="status"></div>`);import("./saglik/ekran.js").then(m=>m.ac(document.getElementById("saglikKutu"),S.lang)).catch(()=>toast(L("Açılamadı","Could not open")));}
-function resetAsk(){openModal(L("Tüm verileri sil","Delete all data"),`<p>${L("Profil, öğünler, kilo ve sağlık kayıtlarının hepsi silinecek. Bu geri alınamaz.","Profile, meals, weight and health logs will all be deleted. This can't be undone.")}</p><div class="row"><button class="btn" onclick="closeModal()">${L("Vazgeç","Cancel")}</button><button class="btn" style="background:linear-gradient(#e2574c,#9b1d14);color:#fff;border-color:#6b120c" onclick="doReset()">${L("Evet, sil","Yes, delete")}</button></div>`);}
-async function doReset(){const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}const keys=Object.keys(S.days);const lang=S.lang;S={lang,mode:null,profile:null,days:{},weights:[],inbox:[],plan:null,hlog:{bp:[],glu:[],sleep:[],waist:[]},updatedAt:Date.now()};try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}try{window.GrafikAyar&&GrafikAyar.ayarla('oto');}catch(e){}
- if(DB&&UID){const col=DB.collection("data/users/"+UID);for(const k of keys){try{await col.doc("d-"+k).delete();}catch(e){}}try{await col.doc("main").set(mainPayload());}catch(e){}}
- try{const P=LN();if(P&&CAP()){const p=await P.getPending();if(p&&p.notifications&&p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});}}catch(e){}   // planlanmış hatırlatıcılar da silinir (gizlilik politikası)
- closeModal();U.screen="menu";render();toast(L("Veriler silindi","Data deleted"));}
+function resetAsk(){const saglik=L("Apple Sağlık ve Health Connect'teki kayıtlarına dokunulmaz; Denge onları yalnız okur.","Your records in Apple Health and Health Connect are not touched; Denge only reads them.");
+ openModal(L("Tüm verileri sil","Delete all data"),`<p>${L("Profilin, öğünlerin ve fotoğrafları, su, hareket, kilo ve sağlık kayıtların, okuttuğun barkodlar, kayıtlı konumun, ayarların ve hatırlatıcıların Denge'den silinecek. Bu geri alınamaz.","Your profile, meals and their photos, water, activity, weight and health logs, scanned barcodes, saved location, settings and reminders will be deleted from Denge. This can't be undone.")}</p><p class="small">${S.full?L("Tam Sürüm açık kalır. ","The Full Version stays unlocked. "):""}${saglik}</p><div class="row" id="silSor"><button class="btn" onclick="closeModal()">${L("Vazgeç","Cancel")}</button><button class="btn" style="background:linear-gradient(#e2574c,#9b1d14);color:#fff;border-color:#6b120c" onclick="doReset()">${L("Evet, sil","Yes, delete")}</button></div>`);
+ try{if(!(history.state&&history.state.silSor))history.pushState({silSor:1},"");}catch(e){}   // tarayıcının geri düğmesi de vazgeçer
+ document.querySelector("#silSor button").focus();}
+addEventListener("popstate",()=>{if(document.getElementById("silSor"))closeModal();});
+const sureli=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("sure")),ms))]);
+const bekle=ms=>new Promise(r=>setTimeout(r,ms));
+function silMesaj(t){openModal(L("Verilerimi sil","Delete my data"),`<p role="status" id="silDurum" style="margin:0">${t}</p>`);const m=document.getElementById("modal");m.onclick=null;m.querySelector(".ph button").remove();}
+async function bulutSil(){await BULUT;if(!DB||!UID)return;await Promise.allSettled(Object.values(chain));const col=DB.collection("data/users/"+UID),snap=await col.get();
+ for(const d of snap.docs)if(d.id!=="main")await col.doc(d.id).delete();
+ if(S.full)await col.doc("main").set({full:1,updatedAt:Date.now()});else await col.doc("main").delete();}
+async function bildirimSil(){const P=LN();if(!P||!CAP())return;for(let i=0;notifBusy&&i<30;i++)await bekle(100);notifBusy=true;   // süren kurulum bitsin, sonra hepsi silinsin
+ const p=await P.getPending();if(p&&p.notifications&&p.notifications.length)await P.cancel({notifications:p.notifications.map(n=>({id:n.id}))});
+ if(P.removeAllDeliveredNotifications)await P.removeAllDeliveredNotifications();}   // bildirim merkezindekilerde ad yazabilir
+async function geciciSil(){if(!CAP())return;const C=window.Capacitor,P=C.Plugins.Saglik||(C.registerPlugin&&C.registerPlugin("Saglik"));if(P)await P.geciciSil();}   // kameranın tam boy fotoğraf dosyaları ve ağ önbelleği
+async function doReset(){if(kayitSilindi)return;const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}
+ kayitSilindi=true;clearTimeout(saveT);try{history.replaceState(null,"");}catch(e){}silMesaj(L("Siliniyor…","Deleting…"));
+ try{await sureli(bulutSil(),20000);}catch(e){kayitSilindi=false;closeModal();save();toast(L("Hesabındaki kopya silinemedi. İnterneti kontrol edip yeniden dene.","The copy in your account couldn't be deleted. Check your connection and try again."));return;}
+ kayitKapat();yerelSil();
+ const kalan=[];try{await sureli(bildirimSil(),8000);}catch(e){kalan.push(L("hatırlatıcılar","reminders"));}try{await sureli(geciciSil(),8000);}catch(e){kalan.push(L("geçici fotoğraf dosyaları","temporary photo files"));}
+ try{window.parent!==window&&window.parent.YR&&window.parent.YR.sofraDegisti&&window.parent.YR.sofraDegisti();}catch(e){}
+ silMesaj(kalan.length?L("Kayıtların silindi ama şunlar silinemedi: ","Your records were deleted, but these could not be: ")+kalan.join(", ")+L(". Verilerimi sil'i bir kez daha dene.",". Please try Delete my data once more."):L("Verilerin silindi.","Your data has been deleted."));
+ await bekle(kalan.length?5000:1500);yerelSil();location.reload();}
 
 /* ================= MAĞAZA SÜRÜMÜ: Tam Sürüm, rehber, paylaş, puan, görüş ================= */
 const VERSION="1.1.2";
@@ -924,8 +952,8 @@ function buildNotifs(){const N=NS(),out=[];const now=new Date();const today=dk(n
 let notifBusy=false;
 async function scheduleNotifs(){const P=LN();if(!P||!CAP()||notifBusy)return;notifBusy=true;
  try{const pend=await P.getPending();if(pend&&pend.notifications&&pend.notifications.length)await P.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
-  const N=NS();if(!N.water&&!N.moti)return;const perm=await P.checkPermissions();if(perm.display!=="granted")return;
-  const list=buildNotifs();if(list.length)await P.schedule({notifications:list});}
+  const N=NS();if(kayitSilindi||!S.notifAsked||(!N.water&&!N.moti))return;const perm=await P.checkPermissions();if(perm.display!=="granted")return;
+  const list=buildNotifs();if(list.length&&!kayitSilindi)await P.schedule({notifications:list});}
  catch(e){}finally{notifBusy=false;}}
 async function askNotifs(){const P=LN();if(!P||!CAP()){toast(L("Bildirimler mağaza sürümünde çalışır","Notifications work in the store app"));return false;}
  try{let perm=await P.checkPermissions();if(perm.display!=="granted")perm=await P.requestPermissions();S.notifAsked=1;save();
@@ -950,7 +978,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 setTimeout(()=>{const P=LN();if(P&&CAP()){scheduleNotifs();try{P.addListener("localNotificationActionPerformed",a=>{const k=a&&a.notification&&a.notification.extra&&a.notification.extra.kind;if(U.screen==="app"&&k==="water")go("water");});}catch(e){}}},1500);
 
 /* ---------- başlat ---------- */
-render();initAI();initCloud();
+render();initAI();const BULUT=initCloud();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush();});
 </script>
 <script>/* Ekran uyanık kalsın (web) */(function(){var k=null;function al(){try{if(!k&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(x){k=x;x.addEventListener('release',function(){k=null;});}).catch(function(){});}catch(e){}}['pointerdown','keydown','touchend'].forEach(function(e){addEventListener(e,al,{passive:true});});document.addEventListener('visibilitychange',al);al();})();</script>
