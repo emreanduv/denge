@@ -39,6 +39,8 @@ JS = r"""(kok) => {
   const gorunur = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === "none" || +s.opacity === 0) return false; } return getComputedStyle(e).visibility !== "hidden"; };
   // Üst öğenin zemini, yazı onun kutusundan taşıyorsa (çubuğun altındaki etiket) yazının altında değildir; kaydırılan/kırpan kutudan yazı taşamaz
   const altinda = (b, r) => { const q = b.e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return b.kirpar || (x >= q.left - 1 && x <= q.right + 1 && y >= q.top - 1 && y <= q.bottom + 1) ? b : { ...b, kat: [], dolu: false, resim: false }; };
+  // Öğeden köke zemin katmanları. Kaydırılan kutunun dışında kalmış yazı, kutunun durduğu yerde okunur: kutudan yukarısına kutunun yeriyle bakılır
+  const katmanlar = (el, r) => { const l = []; let q = r; for (let e = el; e; e = e.parentElement) { const b = bilgi(e); l.push(altinda(b, q)); if (b.kirpar) q = e.getBoundingClientRect(); } return l; };
   // Ekranı kaplayan pencere perdesi açıkken yalnız pencerenin içi görünür; arkadaki ekran kendi adımında ölçülür
   const perde = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * .95 && r.height >= innerHeight * .95 && getComputedStyle(e).position === "fixed" && bilgi(e).kat.length && gorunur(e); }).pop();
   function ciftler(zincir, y) {   // [yazı, zemin] renk çiftleri: her katmanın her rengi, üst üste
@@ -60,8 +62,7 @@ JS = r"""(kok) => {
       if (el.contains(c)) continue;
       const en = Math.min(r.right, q.right) - Math.max(r.left, q.left), boy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
       if (en <= 0 || boy <= 0 || en * boy < r.width * r.height * .25) continue;
-      let dolu = false; for (let e = el; e && !e.contains(c); e = e.parentElement) if (altinda(bilgi(e), r).dolu) { dolu = true; break; }
-      if (!dolu) return true;
+      if (!katmanlar(el, r).some((b) => b.dolu && !b.e.contains(c))) return true;
     }
     return false;
   }
@@ -76,7 +77,7 @@ JS = r"""(kok) => {
     if (!y) { sorun.push({ ...k, oran: 0, zemin: "yazı rengi çözülemedi" }); return; }
     if (y[3] === 0) return;
     olculen++;
-    const zincir = []; for (let e = el; e; e = e.parentElement) zincir.unshift(altinda(bilgi(e), r));
+    const zincir = katmanlar(el, r).reverse();
     if (cizimUstu(el, r) || zincir.some((b, i) => b.resim && !zincir.slice(i + 1).some((x) => x.dolu))) {
       const op = zincir.reduce((o, b) => o * b.op, 1); el.setAttribute("data-okz", piksel.length); piksel.push({ ...k, y: [y[0], y[1], y[2], y[3] * op] }); return;
     }
@@ -242,15 +243,30 @@ def gunler(o, b):
         ctx, pg, js, ilk = sayfa(o, b, z + ":00+03:00"); ilk(); js("startFree(); go('ov')"); o.olc(pg, "gün: " + ad, 20, "#app " + sart); js("go('meals')"); o.olc(pg, f"gün: {ad}, öğünler", 12, "main .empty"); ctx.close()
 
 
+def olcum_sinamasi():
+    """Kaydırılan listenin dışında kalmış yazı kendi kartının zemininde ölçülüyor mu: koyu yazı geçmeli, krem yazı yakalanmalı."""
+    kart = "<body style='margin:0;background:#101418'><div style='background:#f2ecd6;height:100px'><div style='overflow:auto;height:100px'><p style='margin:300px 0 0;color:%s'>deneme</p></div></div>"
+    with sync_playwright() as p:
+        b = tarayici(p); pg = b.new_page(viewport={"width": 390, "height": 844}); say = []
+        for renk in ("#222", "#f2ecd6"): pg.set_content(kart % renk); say.append(len(pg.evaluate(JS, None)["sorun"]))
+        b.close()
+    return say == [0, 1]
+
+
+def tarayici(p):
+    yol = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"); return p.chromium.launch(**({"executable_path": yol} if os.path.isfile(yol) else {}))
+
+
 def kos(is_):
     o = Olcum(*is_)
     with sync_playwright() as p:
-        yol = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"); b = p.chromium.launch(**({"executable_path": yol} if os.path.isfile(yol) else {}))
+        b = tarayici(p)
         ana(o, b); magaza(o, b); gunler(o, b); b.close()
     return o
 
 
 if __name__ == "__main__":
+    if not olcum_sinamasi(): print("okunurluk: ÖLÇÜM BOZUK, kaydırılan kutudaki yazı yanlış zeminle karşılaştırılıyor"); sys.exit(1)
     class Sessiz(SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Sessiz, directory=WWW)); threading.Thread(target=srv.serve_forever, daemon=True).start()
