@@ -63,7 +63,9 @@
   /* ---- geri: açık pencerenin kapatma düğmesi, yoksa bir önceki sayfa, modülde çıkış ---- */
   // ✕ tek başına yetmez: kayıt silme düğmeleri de ✕'dir (Denge'de Esc egzersizi siliyordu). Düğmenin adı, kimliği ya da eylemi "kapat" demeli.
   var KAPAT = /^\s*(((Kapat|Close)\s*[✕✖×]?)|Vazgeç|Cancel|Anladım|Got it)\s*$/i, CARPI = /^\s*[✕✖×]\s*$/, GERI = /^\s*([‹←]\s*\S|Geri|Back)/i;
+  // Kaydı değiştiren düğme, adı "Vazgeç" bile olsa kapatma düğmesi değildir (oruç kaydındaki Vazgeç kaydı siliyordu).
   function kapatir(x) {
+    if (/^\s*(set|sil|del|remove|reset|kaldir|temizle)/i.test(x.getAttribute('onclick') || '')) return false;
     var ad = x.getAttribute('aria-label') || ''; if (/^(kapat|close)$/i.test(ad) || KAPAT.test(x.textContent)) return true;
     return CARPI.test(x.textContent) && /kapat|close/i.test([x.id, x.className, x.getAttribute('onclick') || ''].concat(Object.keys(x.dataset).map(function (k) { return x.dataset[k]; })).join(' '));
   }
