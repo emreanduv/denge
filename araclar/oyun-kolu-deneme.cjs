@@ -63,6 +63,8 @@ let hata = 0; const h = (ok, m) => { console.log((ok ? 'tamam  ' : 'HATA   ') + 
       const oku = () => JSON.stringify([d.meals, d.ex, S.weights, S.hlog.bp, S.inbox]), sonuc = [];
       for (const [ad, sil] of [['yemek', () => delItem('b', d.meals.b.length - 2)], ['egzersiz', () => delEx(0)], ['kilo', () => delWeight(g)], ['tansiyon', () => delLog('bp', 'bp1')], ['mesaj', () => delMsg('m1')]]) {
         const o = oku(); sil(); const silinmis = oku() !== o; UygulamaKolu.geri(true); const b = document.querySelector('#toast button'), duruyor = !!b && oku() !== o; if (b) b.click(); if (!(silinmis && duruyor && oku() === o)) sonuc.push(ad); } return sonuc; });
+    const ayniGun = await y.evaluate(() => { const g = U.date; S.hlog.glu = [{ d: g, id: 'x1', v: 90 }]; delLog('glu', 'x1'); S.hlog.glu.push({ d: g, id: 'x2', v: 111 }); document.querySelector('#toast button').click(); return S.hlog.glu.length === 1 && S.hlog.glu[0].v === 111; });
+    h(ayniGun, 'aynı güne yeni ölçüm girildiyse Geri al ikinci kayıt oluşturmadı');
     h(ga.length === 0, 'silinen kayıt Geri al ile yerine döndü ' + ga.join(', '));
   }
   h(ph.length === 0, 'sayfa hatasız ' + ph.slice(0, 3).join(' | '));
