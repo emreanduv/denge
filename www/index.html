@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Denge — Kalori & Sağlık Takibi</title>
 <style>
-:root{--bg1:#121b24;--bg2:#2b3a4a;--panel:#f3eedd;--panel2:#e9e2ca;--ink:#1f2a33;--muted:#6f6852;--h1:#4d6480;--h2:#2a3a4c;--acc:#e8a33d;--grn:#4f9a2f;--red:#b8372b;--blu:#2d7fc1;--line:#d2c9aa}
+:root{--bg1:#121b24;--bg2:#2b3a4a;--panel:#f3eedd;--panel2:#e9e2ca;--ink:#1f2a33;--muted:#5e5743;--h1:#4d6480;--h2:#2a3a4c;--acc:#e8a33d;--grn:#4f9a2f;--red:#b8372b;--blu:#2d7fc1;--line:#d2c9aa}
 *{box-sizing:border-box}
 html,body{margin:0}
 html{background:#1c2834}
@@ -26,7 +26,7 @@ label.f{display:block;font-weight:bold;font-size:11px;text-transform:uppercase;l
 .datenav button{background:none;border:0;color:#fff;font-weight:bold;padding:5px 9px}
 .tdy{font-style:normal}
 .datenav span{white-space:nowrap;color:#ffe7b8;font-weight:bold;min-width:120px;text-align:center;font-size:12px}
-.devam{white-space:nowrap;background:linear-gradient(#86c95a,#3d7d20);border:1px solid #23500f;color:#fff;font-weight:bold;padding:8px 16px;border-radius:4px;text-shadow:0 1px 0 #1d3d0c;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.4);letter-spacing:.03em}
+.devam{white-space:nowrap;background:linear-gradient(#47822a,#3d7d20);border:1px solid #23500f;color:#fff;font-weight:bold;padding:8px 16px;border-radius:4px;text-shadow:0 1px 0 #1d3d0c;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.4);letter-spacing:.03em}
 .devam:active{transform:translateY(1px)}
 /* layout */
 .wrap{display:flex;align-items:flex-start}
@@ -51,10 +51,11 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
 .muted{color:var(--muted)}
 .small{font-size:11px}
 .btn{background:linear-gradient(#fffcf2,#dcd2b3);border:1px solid #a1946c;border-radius:3px;padding:6px 10px;font-weight:bold;color:#2b2a22;box-shadow:inset 0 1px 0 #fff}
-.btn:hover{filter:brightness(1.04)}
-.btn.p{background:linear-gradient(#6589b0,#34506e);color:#fff;border-color:#1f344a;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.btn.g{background:linear-gradient(#86c95a,#3d7d20);color:#fff;border-color:#23500f;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:hover{filter:brightness(1.04)}.btn.g:hover{filter:brightness(1.02)}
+.btn.p{background:linear-gradient(#4f7197,#34506e);color:#fff;border-color:#1f344a;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.g{background:linear-gradient(#47822a,#3d7d20);color:#fff;border-color:#23500f;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .btn.o{background:linear-gradient(#f8dc97,#e09530);color:#2a1d05;border-color:#9a6417}
+.btn[onclick="doReset()"]{background:linear-gradient(#c4473b,#9b1d14)!important}
 .btn.x{background:none;border:0;box-shadow:none;color:var(--red);padding:2px 6px}
 .btn.sm{padding:3px 7px;font-size:11px}
 .btn:disabled{opacity:.5;cursor:default}
@@ -74,7 +75,7 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
 .msg:hover{background:rgba(232,163,61,.12)}
 .msg.unread .mt{font-weight:bold}
 .msg .av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:17px;background:linear-gradient(#5d7fa3,#2a3a4c);box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.sig{text-align:center;color:#c9d6e2;font-size:11px;letter-spacing:.08em;padding:14px 0 22px;opacity:.9}
+.sig{text-align:center;color:#d5dfe8;font-size:11px;letter-spacing:.08em;padding:14px 0 22px}
 .sig b{color:#ffd88a}
 .empty{padding:16px;text-align:center;color:var(--muted)}
 .cardsel{display:grid;gap:10px}
@@ -98,7 +99,7 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
 .start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 14px}
 .hero{text-align:center;color:#fff;margin-bottom:18px}
 .hero h1{margin:8px 0 2px;font-size:34px;letter-spacing:.04em;text-shadow:0 0 18px rgba(232,163,61,.45),0 2px 0 #000}
-.hero p{margin:0;color:#b9c8d6;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+.hero p{margin:0;color:#d5dfe8;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
 .tabs{display:flex;border-bottom:1px solid #0b1117}
 .tabs button{flex:1;padding:11px;border:0;background:linear-gradient(#35485c,#253443);color:#dfe7ef;font-weight:bold;letter-spacing:.03em}
 .tabs button.on{background:linear-gradient(#f8dc97,#e8a33d);color:#2a1d05}
@@ -363,10 +364,10 @@ function attrs(k){const T=targets(),t=dayTotals(k);const cl=v=>Math.max(1,Math.m
  const budget=T.kcal+Math.round(t.act*0.5);
  const kc=t.kcal?cl(20-Math.abs(t.kcal-budget)/budget*40):1;
  return{kc,pr:cl(t.p/T.p*20),fb:cl(t.fib/T.fib*20),wa:cl(t.water/waterTarget(k)*20),mv:cl(t.steps/10000*14+t.exm/30*6)};}
-function attrColor(v){return v>=16?"#2e7d32":v>=11?"#6a9f2a":v>=6?"#d4801c":"#b03a2e";}
+function attrColor(v){return v>=16?"#2e7d32":v>=11?"#4f7d1f":v>=6?"#a85f0c":"#b03a2e";}
 function attrB(v){return `<span class="attr" style="background:${attrColor(v)}">${v}</span>`;}
 function dayResult(k){const t=dayTotals(k);if(!t.kcal&&!t.water&&!t.steps)return null;const a=attrs(k);const avg=(a.kc*2+a.pr+a.fb+a.wa+a.mv)/6;return avg>=13?"G":avg>=8?"B":"M";}
-function formRow(k,n=5){let h="";for(let i=n-1;i>=0;i--){const kk=addDays(k,-i);const r=dayResult(kk);const lab=r?L(r,{G:"W",B:"D",M:"L"}[r]):"–";const col=r==="G"?"#2e7d32":r==="B"?"#c8951e":r==="M"?"#b03a2e":"#8a8370";h+=`<b title="${fmtDate(kk,1)}" style="background:${col}">${lab}</b>`;}return `<span class="form">${h}</span>`;}
+function formRow(k,n=5){let h="";for(let i=n-1;i>=0;i--){const kk=addDays(k,-i);const r=dayResult(kk);const lab=r?L(r,{G:"W",B:"D",M:"L"}[r]):"–";const col=r==="G"?"#2e7d32":r==="B"?"#8f6a10":r==="M"?"#b03a2e":"#6b6553";h+=`<b title="${fmtDate(kk,1)}" style="background:${col}">${lab}</b>`;}return `<span class="form">${h}</span>`;}
 function hasAllergen(tags){const A=(S.profile&&S.profile.allergies)||[];return A.filter(a=>tags.includes(a));}
 function dietBlocks(tags){const P=S.profile;if(!P)return false;const dt=P.diet;if(dt==="veg"&&tags.includes("M"))return true;if(dt==="vegan"&&/[Mme]/.test(tags))return true;if(dt==="pesc"&&tags.includes("M")&&!/[fs]/.test(tags))return true;if(dt==="gf"&&tags.includes("g"))return true;return false;}
 
@@ -379,28 +380,28 @@ function ring(val,max,size,c1,c2,center,sub,over){const r=size/2-10,C=2*Math.PI*
  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#d8cfb2" stroke-width="12"/>
  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="url(#${id})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 ${size/2} ${size/2})" filter="url(#f${id})" opacity=".55"/>
  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="url(#${id})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}" transform="rotate(-90 ${size/2} ${size/2})"/>
- <text x="50%" y="47%" text-anchor="middle" font-size="${size/6.2}" font-weight="bold" fill="#1f2a33">${center}</text><text x="50%" y="62%" text-anchor="middle" font-size="${size/14}" fill="#6f6852">${sub}</text></svg>`;}
+ <text x="50%" y="47%" text-anchor="middle" font-size="${size/6.2}" font-weight="bold" fill="#1f2a33">${center}</text><text x="50%" y="62%" text-anchor="middle" font-size="${size/14}" fill="#5e5743">${sub}</text></svg>`;}
 function bottle(ml,target){const pct=Math.max(0,Math.min(1,target?ml/target:0));const top=20+170*(1-pct);
  return `<svg width="120" height="210" viewBox="0 0 120 210"><defs><clipPath id="bc"><path d="M42 8h36v18c0 6 22 14 22 34v130c0 8-6 14-14 14H34c-8 0-14-6-14-14V60c0-20 22-28 22-34z"/></clipPath><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec3ff"/><stop offset="1" stop-color="#1c6fb8"/></linearGradient><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
  <g clip-path="url(#bc)"><rect x="0" y="0" width="120" height="210" fill="#e6eef3"/><g class="wave"><path d="M0 ${top} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 V210 H0z" fill="url(#wg)"/></g>
  ${[40,80,120,160].map((y,i)=>`<circle cx="${40+i*12}" cy="${Math.max(top+12,y+30)}" r="${2+i%2}" fill="#fff" opacity=".5"/>`).join("")}</g>
  <path d="M42 8h36v18c0 6 22 14 22 34v130c0 8-6 14-14 14H34c-8 0-14-6-14-14V60c0-20 22-28 22-34z" fill="url(#gl)" stroke="#3a4b5d" stroke-width="3"/><rect x="40" y="2" width="40" height="9" rx="3" fill="#2c3c4e"/>
- <text x="60" y="125" text-anchor="middle" font-weight="bold" font-size="18" fill="${pct>0.45?"#fff":"#1f2a33"}">${r0(pct*100)}%</text></svg>`;}
+ <text x="60" y="125" text-anchor="middle" font-weight="bold" font-size="18" fill="#16202a">${r0(pct*100)}%</text></svg>`;}
 function weekChart(k){const T=targets();const days=[];for(let i=6;i>=0;i--){const kk=addDays(k,-i);days.push([kk,dayTotals(kk).kcal]);}
  const W=520,H=170,mx=Math.max(T.kcal*1.3,...days.map(d=>d[1]))||1,bw=W/7;const y=v=>H-24-(v/mx)*(H-40);
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:190px"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cb2e0"/><stop offset="1" stop-color="#2d5f8f"/></linearGradient><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a6c"/><stop offset="1" stop-color="#a5281b"/></linearGradient></defs>`;
- days.forEach(([kk,v],i)=>{const over=v>T.kcal*1.1;const x=i*bw+bw*0.22,bwid=bw*0.56,yy=y(v);s+=`<rect x="${x}" y="${yy}" width="${bwid}" height="${H-24-yy}" rx="3" fill="url(#${over?"bg2":"bg1"})"/>`;if(v)s+=`<text x="${x+bwid/2}" y="${yy-4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1f2a33">${r0(v)}</text>`;s+=`<text x="${x+bwid/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="${kk===k?"#9a6417":"#6f6852"}" font-weight="${kk===k?"bold":"normal"}">${fmtDate(kk,1)}</text>`;});
- s+=`<line x1="0" x2="${W}" y1="${y(T.kcal)}" y2="${y(T.kcal)}" stroke="#e8a33d" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-4}" y="${y(T.kcal)-4}" text-anchor="end" font-size="10" font-weight="bold" fill="#9a6417">${L("Hedef","Target")} ${T.kcal}</text></svg>`;return s;}
+ days.forEach(([kk,v],i)=>{const over=v>T.kcal*1.1;const x=i*bw+bw*0.22,bwid=bw*0.56,yy=y(v);s+=`<rect x="${x}" y="${yy}" width="${bwid}" height="${H-24-yy}" rx="3" fill="url(#${over?"bg2":"bg1"})"/>`;if(v)s+=`<text x="${x+bwid/2}" y="${yy-4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#1f2a33">${r0(v)}</text>`;s+=`<text x="${x+bwid/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="${kk===k?"#7d4f0e":"#5e5743"}" font-weight="${kk===k?"bold":"normal"}">${fmtDate(kk,1)}</text>`;});
+ s+=`<line x1="0" x2="${W}" y1="${y(T.kcal)}" y2="${y(T.kcal)}" stroke="#e8a33d" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-4}" y="${y(T.kcal)-4}" text-anchor="end" font-size="10" font-weight="bold" fill="#7d4f0e" stroke="#f7f3e6" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${L("Hedef","Target")} ${T.kcal}</text></svg>`;return s;}
 function weightChart(){const ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);if(ws.length<2)return `<div class="empty">${L("Grafik için en az 2 tartı kaydı gir.","Log at least 2 weigh-ins for the chart.")}</div>`;
  const W=560,H=200,pad=34;const tw=S.profile&&S.profile.targetW;const vals=ws.map(w=>w.kg).concat(tw?[tw]:[]);const mn=Math.min(...vals)-1,mx=Math.max(...vals)+1;
  const t0=pd(ws[0].d).getTime(),t1=pd(ws[ws.length-1].d).getTime()||t0+1;const x=d=>pad+(pd(d).getTime()-t0)/Math.max(1,t1-t0)*(W-pad-12),y=v=>12+(mx-v)/(mx-mn)*(H-40);
  const pts=ws.map(w=>[x(w.d),y(w.kg)]);const path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><linearGradient id="wa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a33d" stop-opacity=".45"/><stop offset="1" stop-color="#e8a33d" stop-opacity="0"/></linearGradient></defs>`;
- for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${pad}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#d2c9aa"/><text x="${pad-4}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="#6f6852">${r1(v)}</text>`;}
+ for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${pad}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#d2c9aa"/><text x="${pad-4}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="#5e5743">${r1(v)}</text>`;}
  s+=`<path d="${path} L${pts[pts.length-1][0]} ${H-28} L${pts[0][0]} ${H-28}Z" fill="url(#wa)"/><path d="${path}" fill="none" stroke="#c77a14" stroke-width="3" stroke-linejoin="round" class="glow"/>`;
  pts.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#fff" stroke="#c77a14" stroke-width="2"/>`;});
- if(tw)s+=`<line x1="${pad}" x2="${W-10}" y1="${y(tw)}" y2="${y(tw)}" stroke="#2e7d32" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-12}" y="${y(tw)-4}" text-anchor="end" font-size="10" font-weight="bold" fill="#2e7d32">${L("Hedef","Target")} ${tw} kg</text>`;
- s+=`<text x="${pad}" y="${H-10}" font-size="10" fill="#6f6852">${fmtDate(ws[0].d,1)}</text><text x="${W-10}" y="${H-10}" text-anchor="end" font-size="10" fill="#6f6852">${fmtDate(ws[ws.length-1].d,1)}</text></svg>`;return s;}
+ if(tw)s+=`<line x1="${pad}" x2="${W-10}" y1="${y(tw)}" y2="${y(tw)}" stroke="#2e7d32" stroke-width="2" stroke-dasharray="6 4"/><text x="${W-12}" y="${y(tw)-4}" text-anchor="end" font-size="10" font-weight="bold" fill="#25682a">${L("Hedef","Target")} ${tw} kg</text>`;
+ s+=`<text x="${pad}" y="${H-10}" font-size="10" fill="#5e5743">${fmtDate(ws[0].d,1)}</text><text x="${W-10}" y="${H-10}" text-anchor="end" font-size="10" fill="#5e5743">${fmtDate(ws[ws.length-1].d,1)}</text></svg>`;return s;}
 function logoSvg(sz=30){return `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd88a"/><stop offset="1" stop-color="#d2801f"/></linearGradient><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad46a"/><stop offset="1" stop-color="#3d7d20"/></linearGradient></defs><circle cx="20" cy="20" r="18" fill="#1e2a36" stroke="url(#lg)" stroke-width="3"/><path d="M20 30c-6-3-9-8-8-14 6 0 10 4 8 14z" fill="url(#lg2)"/><path d="M20 30c6-3 9-8 8-14-6 0-10 4-8 14z" fill="url(#lg)"/><path d="M20 30V18" stroke="#1e2a36" stroke-width="1.5"/></svg>`;}
 
 /* ================= EKRANLAR ================= */
@@ -502,7 +503,7 @@ function freeBanner(){return S.profile?"":`<div class="info" style="margin:0">${
 
 function vOv(){const T=targets(),t=dayTotals(U.date),a=attrs(U.date);const budget=T.kcal+Math.round(t.act*0.5);const left=budget-t.kcal;const wt=waterTarget(U.date);
  const ringBox=`<div class="row" style="justify-content:space-around;align-items:center">${ring(t.kcal,budget,190,"#7cc04f","#2e7d32",r0(t.kcal),L("/ "+budget+" kcal","/ "+budget+" kcal"),t.kcal>budget*1.05)}
-  <div class="kpi" style="min-width:150px"><span class="small muted">${left>=0?L("KALAN","REMAINING"):L("AŞILAN","OVER")}</span><b style="color:${left>=0?"#2e7d32":"#b03a2e"}">${Math.abs(Math.round(left))} kcal</b>
+  <div class="kpi" style="min-width:150px"><span class="small muted">${left>=0?L("KALAN","REMAINING"):L("AŞILAN","OVER")}</span><b style="color:${left>=0?"#25682a":"#b03a2e"}">${Math.abs(Math.round(left))} kcal</b>
   <table class="fm small" style="margin-top:6px"><tr><td>${L("Hedef","Target")}</td><td class="num">${T.kcal}</td></tr><tr><td>${L("Hareket bonusu (%50)","Activity bonus (50%)")}</td><td class="num">+${Math.round(t.act*0.5)}</td></tr><tr><td>${L("Alınan","Eaten")}</td><td class="num">−${r0(t.kcal)}</td></tr></table></div></div>`;
  const burned=(T.free?0:T.base)+t.act;
  const macro=(lab,v,mx,col)=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>${lab}</b><span class="small">${r0(v)} / ${mx} g</span></div>${bar(v,mx,col)}</div>`;
@@ -513,7 +514,7 @@ function vOv(){const T=targets(),t=dayTotals(U.date),a=attrs(U.date);const budge
  ${panel(L("Hızlı durum","At a glance"),`<table class="fm"><tr><td>💧 ${L("Su","Water")}</td><td class="num">${(t.water/1000).toFixed(2)} / ${(wt/1000).toFixed(1)} L</td><td style="width:90px">${bar(t.water,wt,"linear-gradient(90deg,#6ec3ff,#1c6fb8)")}</td></tr>
  <tr><td>👟 ${L("Adım","Steps")}</td><td class="num">${t.steps.toLocaleString("tr-TR")} / ${T.steps.toLocaleString("tr-TR")}</td><td>${bar(t.steps,T.steps,"linear-gradient(90deg,#9ad46a,#3d7d20)")}</td></tr>
  <tr><td>🔥 ${L("Hareketle yakılan","Burned by activity")}</td><td class="num" colspan="2">${t.act} kcal</td></tr>
- ${T.free?"":`<tr><td>⚡ ${L("Toplam harcama","Total burn")}</td><td class="num" colspan="2">${burned} kcal</td></tr><tr><td>⚖️ ${L("Net denge","Net balance")}</td><td class="num" colspan="2"><b style="color:${t.kcal-burned<=0?"#2e7d32":"#b03a2e"}">${t.kcal-burned>0?"+":""}${r0(t.kcal-burned)} kcal</b></td></tr>`}
+ ${T.free?"":`<tr><td>⚡ ${L("Toplam harcama","Total burn")}</td><td class="num" colspan="2">${burned} kcal</td></tr><tr><td>⚖️ ${L("Net denge","Net balance")}</td><td class="num" colspan="2"><b style="color:${t.kcal-burned<=0?"#25682a":"#b03a2e"}">${t.kcal-burned>0?"+":""}${r0(t.kcal-burned)} kcal</b></td></tr>`}
  <tr><td>📉 ${L("Güncel kilo","Current weight")}</td><td class="num" colspan="2">${S.weights.length?r1(curWeight())+" kg":"–"}</td></tr></table>
  <div class="row" style="margin-top:8px"><button class="btn sm" onclick="addWater(250)">+250 ml</button><button class="btn sm" onclick="addWater(500)">+500 ml</button><button class="btn sm" onclick="go('move')">👟 ${L("Adım gir","Log steps")}</button></div>`)}</div>
  ${panel(L("Son 7 gün — alınan kalori","Last 7 days — calories eaten"),weekChart(U.date))}
@@ -668,7 +669,7 @@ function showAnalysis(r,src,slot){const out=document.getElementById("pout");if(!
  PH.res={src,slot,comment:String(r.comment||""),score:Math.max(1,Math.min(10,+r.score||0))||null,tips:(r.tips||[]).slice(0,4).map(String),alw:(r.allergenWarnings||[]).slice(0,4).map(String),codes,
   items:r.items.slice(0,12).map(i=>{const g=+i.grams||0;return{name:String(i.name||"?"),g,base:g||100,kcal:+i.kcal||0,p:+i.protein||0,c:+i.carbs||0,f:+i.fat||0,fib:+i.fiber||0,conf:String(i.confidence||""),on:true};})};
  renderAnalysis();}
-function renderAnalysis(){const R=PH.res,out=document.getElementById("pout");let tot=0;const rows=R.items.map((it,i)=>{const k=it.g/it.base;const kc=it.kcal*k;if(it.on)tot+=kc;return `<tr style="${it.on?"":"opacity:.45"}"><td><input type="checkbox" style="width:auto" ${it.on?"checked":""} onchange="PH.res.items[${i}].on=this.checked;renderAnalysis()"></td><td><b>${esc(it.name)}</b><div class="small muted">P ${r1(it.p*k)} · K ${r1(it.c*k)} · Y ${r1(it.f*k)}${it.conf?` · ${esc(it.conf)}`:""}</div></td><td style="width:78px"><input type="number" value="${r0(it.g)}" onchange="PH.res.items[${i}].g=+this.value||0;renderAnalysis()" style="padding:4px"></td><td class="num"><b>${r0(kc)}</b></td></tr>`;}).join("");
+function renderAnalysis(){const R=PH.res,out=document.getElementById("pout");let tot=0;const rows=R.items.map((it,i)=>{const k=it.g/it.base;const kc=it.kcal*k;if(it.on)tot+=kc;return `<tr style="${it.on?"":"text-decoration:line-through"}"><td><input type="checkbox" style="width:auto" ${it.on?"checked":""} onchange="PH.res.items[${i}].on=this.checked;renderAnalysis()"></td><td><b>${esc(it.name)}</b><div class="small muted">P ${r1(it.p*k)} · K ${r1(it.c*k)} · Y ${r1(it.f*k)}${it.conf?` · ${esc(it.conf)}`:""}</div></td><td style="width:78px"><input type="number" value="${r0(it.g)}" onchange="PH.res.items[${i}].g=+this.value||0;renderAnalysis()" style="padding:4px"></td><td class="num"><b>${r0(kc)}</b></td></tr>`;}).join("");
  out.innerHTML=`<table class="fm" style="margin-top:10px"><tr><th></th><th>${L("Besin","Food")}</th><th>g</th><th class="num">kcal</th></tr>${rows}<tr><td></td><td><b>${L("TOPLAM","TOTAL")}</b></td><td></td><td class="num"><b>${r0(tot)}</b></td></tr></table>
  <div class="photo">${PH.thumb?`<img src="${PH.thumb}">`:""}<div><div class="row"><b>${L("Koç yorumu","Coach's note")}</b>${R.score?`<span class="attr" style="background:${attrColor(R.score*2)}">${R.score}/10</span>`:""}</div><div class="small">${esc(R.comment)}</div>${R.tips.length?`<div class="small muted" style="margin-top:4px">💡 ${R.tips.map(esc).join(" · ")}</div>`:""}</div></div>
  ${R.alw.length||R.codes.length?`<div class="warn">⚠ ${R.alw.map(esc).join(" · ")||L("Alerjen içerik olabilir.","May contain allergens.")}</div>`:""}
@@ -713,7 +714,7 @@ function vWeight(){const ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);const P=S.p
  ${P&&P.targetW?`<tr><td>${L("Hedefe kalan","To target")}</td><td class="num">${cur?r1(cur-P.targetW)+" kg":"–"}</td></tr><tr><td>${L("Tahmini varış","Estimated arrival")}</td><td class="num">${cur&&P.goal==="lose"&&cur>P.targetW?eta(cur,P.targetW,targets()):"–"}</td></tr>`:""}
  ${bmi?`<tr><td>${L("BKİ","BMI")}</td><td class="num"><b>${r1(bmi)}</b> <span class="chip ${bmiCat(bmi)[1]}">${bmiCat(bmi)[0]}</span></td></tr>`:""}</table>`)}
  ${panel(L("Kilo grafiği","Weight chart"),weightChart())}</div>
- ${panel(L("Geçmiş","History"),ws.length?`<table class="fm">${[...ws].reverse().slice(0,30).map((w,i,arr)=>{const prev=arr[i+1];const df=prev?w.kg-prev.kg:0;return `<tr><td>${fmtDate(w.d)}</td><td class="num"><b>${r1(w.kg)} kg</b></td><td class="num" style="color:${df<0?"#2e7d32":df>0?"#b03a2e":"#6f6852"}">${prev?(df>0?"▲ +":df<0?"▼ ":"")+r1(df):""}</td><td style="width:30px"><button class="btn x" onclick="delWeight('${w.d}')">✕</button></td></tr>`;}).join("")}</table>`:`<div class="empty">${L("Henüz tartı kaydı yok","No weigh-ins yet")}</div>`)}`;}
+ ${panel(L("Geçmiş","History"),ws.length?`<table class="fm">${[...ws].reverse().slice(0,30).map((w,i,arr)=>{const prev=arr[i+1];const df=prev?w.kg-prev.kg:0;return `<tr><td>${fmtDate(w.d)}</td><td class="num"><b>${r1(w.kg)} kg</b></td><td class="num" style="color:${df<0?"#25682a":df>0?"#b03a2e":"#5e5743"}">${prev?(df>0?"▲ +":df<0?"▼ ":"")+r1(df):""}</td><td style="width:30px"><button class="btn x" onclick="delWeight('${w.d}')">✕</button></td></tr>`;}).join("")}</table>`:`<div class="empty">${L("Henüz tartı kaydı yok","No weigh-ins yet")}</div>`)}`;}
 function addWeight(){const v=+document.getElementById("wkg").value;if(!(v>=30&&v<=300)){toast(L("Geçerli bir kilo gir","Enter a valid weight"));return;}
  const prevKg=S.weights.length?curWeight():null;const e=S.weights.find(w=>w.d===U.date);if(e)e.kg=v;else S.weights.push({d:U.date,kg:v});
  const first=[...S.weights].sort((a,b)=>a.d<b.d?-1:1)[0].kg;const lost=first-v;
@@ -738,7 +739,7 @@ function vHealth(){const P=S.profile;if(!P)return `${freeBanner()}${panel(L("Sa�
  <label class="f">${L("Uyku (saat)","Sleep (hours)")}</label><div class="row" style="flex-wrap:nowrap"><input id="slh" type="number" step="0.5" placeholder="7.5"><button class="btn g" onclick="addLog('sleep','slh','h')">＋</button></div>
  <label class="f">${L("Bel çevresi (cm)","Waist (cm)")}</label><div class="row" style="flex-wrap:nowrap"><input id="wsc" type="number" placeholder="80"><button class="btn g" onclick="addLog('waist','wsc','cm')">＋</button></div>`)}</div>
  ${panel(L("Son ölçümler","Recent measurements"),healthHistory())}
- <div class="small" style="color:#c9d6e2">${L("Eşikler: DSÖ (BKİ, bel çevresi), ESC/ESH (tansiyon), ADA (açlık glukozu). Bu uygulama tıbbi tanı koymaz; değerlerin aralık dışındaysa doktoruna danış.","Thresholds: WHO (BMI, waist), ESC/ESH (blood pressure), ADA (fasting glucose). This app doesn't diagnose; see your doctor if values are out of range.")}</div>`;}
+ <div class="small" style="color:#d5dfe8">${L("Eşikler: DSÖ (BKİ, bel çevresi), ESC/ESH (tansiyon), ADA (açlık glukozu). Bu uygulama tıbbi tanı koymaz; değerlerin aralık dışındaysa doktoruna danış.","Thresholds: WHO (BMI, waist), ESC/ESH (blood pressure), ADA (fasting glucose). This app doesn't diagnose; see your doctor if values are out of range.")}</div>`;}
 function healthHistory(){const rows=[];for(const b of S.hlog.bp)rows.push([b.d,L("Tansiyon","Blood pressure"),b.s+"/"+b.di,"bp",b.id]);for(const g of S.hlog.glu)rows.push([g.d,L("Açlık şekeri","Glucose"),g.v+" mg/dL","glu",g.id]);for(const s of S.hlog.sleep)rows.push([s.d,L("Uyku","Sleep"),s.h+" "+L("sa","h"),"sleep",s.id]);for(const w of S.hlog.waist)rows.push([w.d,L("Bel","Waist"),w.cm+" cm","waist",w.id]);
  rows.sort((a,b)=>a[0]<b[0]?1:-1);return rows.length?`<table class="fm">${rows.slice(0,25).map(r=>`<tr><td>${fmtDate(r[0],1)}</td><td>${r[1]}</td><td class="num"><b>${r[2]}</b></td><td style="width:30px"><button class="btn x" onclick="delLog('${r[3]}','${r[4]}')">✕</button></td></tr>`).join("")}</table>`:`<div class="empty">${L("Henüz ölçüm yok","No measurements yet")}</div>`;}
 function addBp(){const s=+document.getElementById("bps").value,di=+document.getElementById("bpd").value;if(!(s>60&&s<260&&di>30&&di<160)){toast(L("Geçerli değer gir","Enter valid values"));return;}upsertLog("bp",U.date,{s,di});save();render();}
