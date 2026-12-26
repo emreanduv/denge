@@ -1,0 +1,20 @@
+name: Okunurluk (G154)
+# Her yazı zeminine göre ölçülür: bütün sekmeler, kurulum, pencereler ve uyarılar; Türkçe ve İngilizce, üç ekran boyu. Derleme ya da yükleme yapmaz.
+on:
+  pull_request:
+    paths: ['www/**', 'araclar/testler/kontrast.py', '.github/workflows/okunurluk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: okunurluk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet --break-system-packages playwright && python3 -m playwright install --with-deps chromium
+      - run: python3 araclar/testler/kontrast.py
