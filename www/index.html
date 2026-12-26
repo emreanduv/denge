@@ -870,7 +870,7 @@ async function silmeyiBitir(){try{if(!CAP()||!localStorage.getItem(SIL_ISARET))r
 async function doReset(){if(kayitSilindi||silErken())return;const ga=document.querySelector("#toast button");if(ga){ga.remove();document.getElementById("toast").classList.remove("show","geri");}
  kayitSilindi=true;clearTimeout(saveT);try{history.replaceState(null,"");}catch(e){}silMesaj(L("Siliniyor…","Deleting…"));
  try{await sureli(bulutSil(),20000);}catch(e){kayitSilindi=false;closeModal();save();toast(L("Hesabındaki kopya silinemedi. İnterneti kontrol edip yeniden dene.","The copy in your account couldn't be deleted. Check your connection and try again."));return;}
- kayitKapat();if(CAP())try{asilYaz.call(localStorage,SIL_ISARET,"1");}catch(e){}yerelSil();
+ kayitKapat();const isaret=()=>{if(CAP())try{asilYaz.call(localStorage,SIL_ISARET,"1");}catch(e){}};isaret();yerelSil();isaret();   // depo ağzına kadar doluysa işaret ancak silmeden sonra sığar
  const kalan=await telefondaSil();
  try{window.parent!==window&&window.parent.YR&&window.parent.YR.sofraDegisti&&window.parent.YR.sofraDegisti();}catch(e){}
  silMesaj(kalan.length?L("Kayıtların silindi ama şunlar silinemedi: ","Your records were deleted, but these could not be: ")+kalan.join(", ")+L(". Denge bir sonraki açılışta kendisi yeniden deneyecek.",". Denge will try again by itself the next time it opens."):L("Verilerin silindi.","Your data has been deleted."));
