@@ -154,7 +154,6 @@ Emre, 19 Aralık 2026: aynı gün önce 23 olarak konan sınır 38'e çevrildi. 
 - **38'i geçmiş, satın almamış eski oyuncu:** bulunduğu yerin üstündeki ilk 38 katında durur: 40. bölümdeki 76'da (38 × 2), 80'deki 114'te, 120'deki 152'de. Formül `sinir = 38 * max(1, ceil(h / 38))` (h = ulaşılan en yüksek bölüm); sınır bir kez hesaplanıp kayda yazılır (`sinir38`), sonra büyümez; kısa süre yazılmış eski `sinir23` kaydı kullanılmaz, sınır 38'e göre yeniden hesaplanır.
 - Ortak çekirdek: emreanduv/emreanduv-tamga-yolu `ortak/tam-surum.js` → `TamSurum.kilitVar(n, h)` ve `TamSurum.sinir(h)`; kendi kilidi olan oyun aynı formülü kullanır. Mağaza ve oyun içi metinler "ilk 38 bölüm ücretsiz" der. Fiyat değişmez: 1,99 $ (ücretsiz indirme + oyun içinde Tam Sürüm). Yaşam Rehberi ve Nutuk Salonu tamamen ücretsizdir.
 
-
 ### Ses ve his katmanı (Emre'nin kuralı, 9 Aralık 2026; bütün oyun ve uygulamalar)
 Dönen Sofra'ya tahta, kaşık, tabak, yemek, para sesi ve şefin sesi; Malazgirt Akıncıları'na altın sesi, destan havasında müzik, kılıç çarpışması ve ekran sarsıntısı girince iki oyun "bambaşka bir boyuta" geçti. Ses ve his görselle eşit ağırlıktadır; sonradan eklenen süs değildir, ilk oynanabilir sürümde vardır. Gelişim Defteri G127.
 - **Her eyleme dünyasının malzemesinden gerçek kayıt (foley):** sofrada tabak, çatal, kasa; savaşta kılıç, ok, at, kalkan; tırda hava freni, zincir; uygulamada sayfa, kalem, tespih. Sentez bip yalnız yedektir. Her eyleme en az iki kayıt, perde ±%6; aynı ses art arda aynı çalmaz.
@@ -239,6 +238,11 @@ Emre: "insanlara zahmet vermeyen, mümkünse full otomasyon, mümkünse sade bas
 - **Az ama öz:** menüde 6'dan fazla ana kapı yok; seyrek kullanılan her şey Menü'de. Yeni bir özellik eklemeden önce "bunu var olan bir akışın içine koyabilir miyim, ya da kendiliğinden yapabilir miyim" diye bakılır.
 - **Sağlam:** internet yoksa, izin verilmemişse, veri bulunamazsa uygulama çalışmaya devam eder (yedek yol sessizce devreye girer: konum izni yoksa il listesi, ürün adı bulunamazsa barkod numarası).
 - **Denetim:** her yeni ekran ve özellik için "kaç dokunuşta, kaç yazmayla biter" sayılır; yayından önce en sık iş en az dokunuşla yapılabiliyor mu bakılır. Kullanıcıdan bir şey isteyen her satır için "bunu biz bulabilir miyiz" sorusu cevaplanır.
+
+### Başka oyun ve marka adı yok (Emre'nin kuralı, 24 Aralık 2026; bütün oyun, uygulama ve projeler, mevcut ve yeni)
+Oyun içi metin, mağaza metni, sürüm notu ve tanıtımda başka oyun ya da marka adı geçmez; ürünlerimizi kendi sözümüzle anlatırız. HUKUK 6. madde, Gelişim Defteri G167.
+- Kural anahtar kelime, bildirim ve vitrin için de geçerlidir; spor kurumu ve lisanslı turnuva adlarını, karşılaştırma ve benzetmeleri de kapsar. Kurgu ad kullanılır (Yıldızlar Ligi, Kıta Ligi, Köprü Ligi, Kıta Federasyonu, Milletler Kupaları).
+- **Denetim:** emreanduv/emreanduv-tamga-yolu `ortak/marka-denetimi.py <repo>` (liste `evren/YASAK-ADLAR.txt`); bulgu varsa çıkış 1, yayın öncesi kontrol bunu çalıştırır. Mağazaya yazılacak her sürüm notu önce `python3 ortak/marka-denetimi.py --metin "<not>"` ile sınanır. Gerçek veri (şirket rehberi, kanun metni, şehir adı) ve iç notlar repo kökündeki `.marka-izinli` dosyasında gerekçesiyle durur.
 
 ### Ayarlar ekranı standardı: "Değişiklikleri kaydet" (Emre'nin kuralı, 25 Aralık 2026; bütün oyun, uygulama ve projeler, mevcut ve yeni)
 Emre: "tüm oyun ve uygulamalarımızda ayarlar kısmında bir standardımız olsun; Champion Battle Manager oyunumuzdaki settings kısmı standart olarak tüm oyunlarımıza, tüm uygulamalarımıza uygulansın ve 'değişiklikleri kaydet' butonu içerisinde bir değişiklik yapıldığında aktive olsun." Gelişim Defteri G162, evren kitabı 19. bölüm. Örnek: emreanduv/legend-heads `cbm4-kaynak` `src/ui/ayarlar.js`.
