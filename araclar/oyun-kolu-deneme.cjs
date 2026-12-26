@@ -45,15 +45,16 @@ let hata = 0; const h = (ok, m) => { console.log((ok ? 'tamam  ' : 'HATA   ') + 
   if (await git('main input[type=number]')) { const oku = () => s.evaluate(() => document.querySelector('main input[type=number]').value), a0 = await oku(); await bas('a'); await bas('yuk'); await bas('rb'); const a1 = await oku(); await foto('4-sayi'); h(+a1 === +(a0 || 0) + 11 || +a1 > +a0, `sayı kutusu kolla değişti (${a0} → ${a1})`); await bas('b'); h(await oku() === a0, 'B vazgeçirdi'); } else h(false, 'sayı kutusuna gidildi');
   for (let i = 0; i < 5; i++) await bas('rb'); await bekle(300); h(await sekme() === 'prof', 'Profil sekmesi'); const y0 = await s.evaluate(() => scrollY); await cubuk(3, 1); await bekle(700); await cubuk(3, 0); h(await s.evaluate(() => scrollY) > y0, 'sağ çubuk kaydırdı'); await foto('5-profil');
   { // Esc ve B yalnız pencere kapatır, kayıt silmez (✕ aynı zamanda silme düğmesidir)
-    const y = s, say = () => y.evaluate(() => { const d = day(U.date); return [d.ex.length, S.weights.length, d.wlog.length].join(); });
-    await y.evaluate(() => { U.screen = 'app'; day(U.date).ex.push({ id: 'x', name: 'Deneme', min: 10, kcal: 50 }); S.weights.push({ d: U.date, w: 80 }); const g = {}; TABS.forEach((t) => { g[t[0]] = 1; }); localStorage.setItem(LS + '.tips', JSON.stringify(g)); });
+    const y = s, say = () => y.evaluate(() => { const d = day(U.date); return JSON.stringify([d, S]); });
+    await y.evaluate(() => { U.screen = 'app'; day(U.date).ex.push({ id: 'x', name: 'Deneme', min: 10, kcal: 50 }); S.weights.push({ d: U.date, w: 80 }); setOruc(addDays(U.date, 1), true); const g = {}; TABS.forEach((t) => { g[t[0]] = 1; }); localStorage.setItem(LS + '.tips', JSON.stringify(g)); });
+    await y.evaluate(() => { TABS.forEach((t) => { U.tab = t[0]; render(); }); });   // ilk açılışta yazılan varsayılanlar sayılmasın
     const once = await say(); let gez = 0;
     for (const t of await y.evaluate(() => TABS.map((x) => x[0]))) {
       await y.evaluate((t) => { closeModal(); U.tab = t; render(); document.getElementById('tip').innerHTML = ''; if (document.activeElement) document.activeElement.blur(); }, t);
       for (const pencere of [false, true]) { await y.evaluate((p) => { p ? openHelp() : closeModal(); }, pencere); await y.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true })); }); h(!pencere || await y.evaluate(() => document.getElementById('modal').classList.contains('hidden')), t + ': Esc yardımı kapattı'); }
       await y.evaluate(() => UygulamaKolu.geri(true)); gez++;
     }
-    h(await say() === once, `Esc ve B ${gez} sekmede kayıt silmedi (${once} → ${await say()})`);
+    h(await say() === once, `Esc ve B ${gez} sekmede kayıt değiştirmedi (${once.length} harflik kaydın tamamı aynı)`);
     const gun = await y.evaluate(() => { const g = U.date; U.date = addDays(g, -1); render(); const b = document.querySelector('main button'); b.focus(); const o = U.date; b.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true })); return U.date === o && document.getElementById('modal').classList.contains('hidden'); });
     h(gun, 'düğmede Enter ayrıca Devam çalıştırmadı');
     // Silinen kayıt "Geri al" ile aynı yerine döner; oyun kolunda B onu geri düğmesi sanmaz
