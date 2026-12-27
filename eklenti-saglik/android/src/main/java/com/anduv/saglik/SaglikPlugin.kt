@@ -2,6 +2,7 @@ package com.anduv.saglik
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -112,6 +113,18 @@ class SaglikPlugin : Plugin() {
         else Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata"))
         activity.startActivity(niyet)
         call.resolve(JSObject().put("acildi", true))
+    }
+
+    /**
+     * "Verilerimi sil": Capacitor, kamerayla çekilen öğün fotoğrafının tam boyunu uygulamanın Pictures klasöründe bırakır
+     * (BridgeWebChromeClient.createImageFile). Onlar ve sayfanın ağ önbelleği silinir; Health Connect'e ve galeriye dokunulmaz.
+     */
+    @PluginMethod
+    fun geciciSil(call: PluginCall) = baslat(call) {
+        val dosyalar = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)?.listFiles().orEmpty()
+        val kalan = dosyalar.count { !it.deleteRecursively() }
+        bridge.webView.clearCache(true)
+        if (kalan > 0) call.reject("Silinemeyen fotoğraf dosyası: $kalan", "GECICI") else call.resolve()
     }
 
     @PluginMethod
