@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TestFlight: son derlemeyi bekle, dış test grubunu kur, testçileri ekle, derlemeyi ver, Beta incelemesine gönder."""
-import os, time, jwt, requests
+import json, os, time, jwt, requests
 from test_ekibi import ekip, gizle
 B='https://api.appstoreconnect.apple.com/v1'
 GRUP='Mr. Anduv! Testçileri'
@@ -60,8 +60,11 @@ if src:
             if loc in ml: patch(f"/betaAppLocalizations/{ml[loc]['id']}",{'data':{'type':'betaAppLocalizations','id':ml[loc]['id'],'attributes':a}})
             else: post('/betaAppLocalizations',{'data':{'type':'betaAppLocalizations','attributes':dict(a,locale=loc),'relationships':{'app':{'data':{'type':'apps','id':APP}}}}})
     except Exception as e: print('yerelleştirme kopyalanamadı:',e)
-# 4) "Neyi test etmeli"
-for loc,txt in [('tr','İlk test sürümü. Lütfen deneyin: dil seçimi, Serbest Mod, öğün ekleme (besin arama, fotoğraflı öğün, elle giriş), su, adım ve egzersiz, kilo grafiği, Program kurulumu, sağlık ölçümleri, diyet listesi, Devam ile gün raporu, Ayarlar (paylaş, puan, bize yaz, verilerimi sil). Menü sekmeleri arasında gezinirken menünün yerinde kaldığını kontrol edin.'),('en-US','First test build. Please try: language choice, Free Mode, adding meals (food search, meal photo, manual), water, steps and workouts, weight chart, Program setup, health logs, diet plan, Continue day report and Settings.')]:
+# 4) "Neyi test etmeli": sürümün yenilikleri. Derleme bu deponun sürümü değilse yazılmaz (eski derlemeye yeni metin gitmez).
+SURUM=json.load(open('package.json'))['version']; DSURUM=get(f'/builds/{bid}/preReleaseVersion')['data']['attributes']['version']
+if DSURUM!=SURUM: print('derleme',DSURUM,'depo',SURUM,'→ test notu yazılmadı')
+for loc in (['tr','en-US'] if DSURUM==SURUM else []):
+    txt=open(f'store/appstore-metadata/{loc}/release_notes.txt',encoding='utf-8').read().strip()
     ex=[x for x in get(f'/builds/{bid}/betaBuildLocalizations')['data'] if x['attributes']['locale']==loc]
     if ex: patch(f"/betaBuildLocalizations/{ex[0]['id']}",{'data':{'type':'betaBuildLocalizations','id':ex[0]['id'],'attributes':{'whatsNew':txt}}})
     else: post('/betaBuildLocalizations',{'data':{'type':'betaBuildLocalizations','attributes':{'locale':loc,'whatsNew':txt},'relationships':{'build':{'data':{'type':'builds','id':bid}}}}})

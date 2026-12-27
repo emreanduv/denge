@@ -1,0 +1,4 @@
+• Verilerimi sil artık bu cihazda Denge'nin tuttuğu her şeyi siler: öğünler, fotoğraflar, ölçümler, konum, barkodlar, ayarlar ve hatırlatmalar. Satın aldığın Tam Sürüm kalır.
+• Silme yarıda kesilirse uygulama yeniden açıldığında tamamlanır.
+• Gizlilik metni bu değişikliğe göre yenilendi.
+• Oyun kolu desteği: kol bağlıyken menülerde, ayarlarda ve kayıt ekranlarında kolla gezebilirsin.

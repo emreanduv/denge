@@ -1,0 +1,4 @@
+• Delete my data now removes everything Denge keeps on this device: meals, photos, measurements, location, barcodes, settings and reminders. Your purchased Full Version stays.
+• If deletion is interrupted, it finishes the next time the app opens.
+• The privacy text has been updated to match.
+• Controller support: with a controller connected, you can move through menus, settings and logging screens.
