@@ -879,7 +879,7 @@ async function doReset(){if(kayitSilindi||silErken())return;const ga=document.qu
  await bekle(kalan.length?5000:1500);yerelSil();location.reload();}
 
 /* ================= MAĞAZA SÜRÜMÜ: Tam Sürüm, rehber, paylaş, puan, görüş ================= */
-const VERSION="1.1.2";
+const VERSION="1.1.3";
 const CAP=()=>{try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}catch(e){return false;}};
 const PRODUCT="com.anduv.denge.tamsurum";
 const IAP=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativePurchases;
