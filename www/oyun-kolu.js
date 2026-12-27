@@ -1,4 +1,4 @@
-/* oyun-kolu.js v1 — Mr. Anduv! ortak oyun kolu çekirdeği (G111, 29 Kasım 2026).
+/* oyun-kolu.js v1.2 — Mr. Anduv! ortak oyun kolu çekirdeği (G111, 29 Kasım 2026).
    Kaynak: emreanduv/kervan-yolu www/oyun-kolu.js; bütün ürünlere BİREBİR kopyalanır.
    Neden: Steam (Steam Deck), masaüstü, Quest ve Bluetooth kollu telefonlarda oyun kolu şart.
    Nasıl: Gamepad API'den okunan kol, oyunun ZATEN bildiği klavye tuşlarına çevrilir (keydown/keyup, e.code).
@@ -55,35 +55,81 @@
 
   /* ---- Menüde gezinme (DOM düğmeleri) ---- */
   var SECICI = 'button,[role=button],a[href],input[type=range],input[type=checkbox],select,.btn,[data-kol]';
+  /* v1.1–1.2: kaydırınca görünecek öğe de adaydır (odakla onu görünür yere kaydırır). Üç durum: kaydırılabilir bir kutu öğeyi kırpıyor;
+     kutunun yapışkan çubuğu üstünü örtüyor; sayfanın kendisi kayıyor ve öğe ekranın hemen dışında (yarım ekrandan uzaktaki sayılmaz: aradaki yazı atlanmasın).
+     Öğenin kutu içindeki izine (en yakın kenar) bakılır: orada başka bir pencere duruyorsa kutu örtülüdür, öğe aday olmaz. */
+  function kayar(k, t, yatay) { return /auto|scroll/.test(yatay ? t.overflowX : t.overflowY) && (yatay ? k.scrollWidth > k.clientWidth : k.scrollHeight > k.clientHeight); }
+  function kutudakiIz(el) {
+    var r = el.getBoundingClientRect(), s = getComputedStyle(el), kutu = null, sabit = s.position === 'fixed', dis = null, kaplar = [];
+    if (r.width < 4 || r.height < 4 || s.visibility === 'hidden' || s.pointerEvents === 'none' || +s.opacity < 0.05) return null;
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    for (var k = el.parentElement; k && k !== document.body && k !== document.documentElement; k = k.parentElement) {
+      var t = getComputedStyle(k); if (t.position === 'fixed') sabit = true; if (t.overflowX === 'visible' && t.overflowY === 'visible') continue;
+      var q = k.getBoundingClientRect(), nx = Math.min(q.right - 3, Math.max(q.left + 3, x)), ny = Math.min(q.bottom - 3, Math.max(q.top + 3, y));
+      if (x > q.left && x < q.right) nx = x; if (y > q.top && y < q.bottom) ny = y;
+      if (nx !== x && !kayar(k, t, true) || ny !== y && !kayar(k, t, false)) return null;
+      if (kayar(k, t, false)) kaplar.push(k);
+      if (nx !== x || ny !== y) { kutu = k; x = nx; y = ny; }
+    }
+    if ((y < 0 || y >= innerHeight) && x >= 0 && x < innerWidth && !sabit) {   // sayfa kayıyor
+      var tasan = y < 0 ? -y : y - innerHeight, kok = document.scrollingElement || document.documentElement, g = document.body;
+      var kay = [kok, g].filter(function (e) { return y < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1; }).filter(function (e) { return e === kok ? getComputedStyle(e).overflowY !== 'hidden' : kayar(e, getComputedStyle(e), false); })[0];
+      if (!kay || tasan > innerHeight / 2) return null;
+      y = y < 0 ? 3 : innerHeight - 3; dis = kay;
+    }
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null;
+    var ust = document.elementFromPoint(x, y); if (!ust) return null;
+    if (dis) { for (var f = ust; f; f = f.parentElement) if (getComputedStyle(f).position === 'fixed' && !f.contains(el)) return null; return { kutu: dis, x: x, y: y }; }   // sayfanın üstünde pencere var
+    if (!kutu) {   // kırpılmamış ama örtülü: örten, aynı kutunun yapışkan çubuğu mu
+      for (var c = ust; c && !c.contains(el); c = c.parentElement) if (getComputedStyle(c).position === 'sticky') kutu = kaplar.filter(function (e) { return e.contains(c); })[0] || null;
+    }
+    return kutu && kutu.contains(ust) ? { kutu: kutu, x: x, y: y } : null;
+  }
   function gorunur(el) {
     if (el.disabled || el.getAttribute('aria-hidden') === 'true') return false;
+    return ekranda(el) || !!kutudakiIz(el);
+  }
+  function ekranda(el) {
     var r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
     var s = getComputedStyle(el); if (s.visibility === 'hidden' || s.pointerEvents === 'none' || +s.opacity < 0.05) return false;
     var cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
     var ust = document.elementFromPoint(cx, cy);
-    return !ust || ust === el || el.contains(ust) || ust.contains(el);
+    if (!ust || ust === el || el.contains(ust)) return true;
+    if (!ust.contains(el)) return false;
+    // noktada öğeyi saran bir ata var: öğe aradaki bir kutunun dışında kaldıysa orada görünmüyordur (oyunun çevresindeki boş şerit)
+    for (var k = el.parentElement; k && k !== ust; k = k.parentElement) {
+      var q = k.getBoundingClientRect(); if ((cx < q.left || cx > q.right || cy < q.top || cy > q.bottom) && getComputedStyle(k).overflow !== 'visible') return false;
+    }
+    return true;
   }
-  function adaylar() { return Array.prototype.filter.call(document.querySelectorAll(SECICI), gorunur); }
+  /* Önce ekranda duranlar, sonra kutunun kırptıkları: ilk odak hep görünen bir öğeye gider */
+  function adaylar() { var l = Array.prototype.filter.call(document.querySelectorAll(SECICI), gorunur); return l.filter(ekranda).concat(l.filter(function (el) { return !ekranda(el); })); }
   var odak = null;
   function odakla(el) {
     if (odak && odak !== el) odak.classList.remove('kol-odak');
     odak = el; if (!el) return;
     el.classList.add('kol-odak');
     try { el.focus({ preventScroll: true }); } catch (e) {}
-    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); if (!ekranda(el)) el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {}   // yapışkan çubuğun altında kaldıysa ortaya
   }
   function yon(dx, dy) {
     var l = adaylar(); if (!l.length) return;
     if (!odak || l.indexOf(odak) < 0) { odakla(l[0]); return; }
-    var a = odak.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, en = null, ed = 1e9;
+    var a = odak.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, en = null, ed = 1e9, ic = null, id = 1e9, icKutu = null;
     l.forEach(function (el) {
       if (el === odak) return;
-      var b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, vx = bx - ax, vy = by - ay;
+      var b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, uz = 0, ayniKutu = null;
+      // odak kutunun dışındaysa kırpılmış öğe kutunun kenarında sayılır (altta kalan satır, dışarıdaki düğmenin altında değildir)
+      if (!ekranda(el)) { var iz = kutudakiIz(el); if (iz && iz.kutu.contains(odak)) { if (dy && iz.y !== by || dx && iz.x !== bx) ayniKutu = iz.kutu; } else if (iz) { uz = (Math.abs(bx - iz.x) + Math.abs(by - iz.y)) / 100; bx = iz.x; by = iz.y; } }
+      var vx = bx - ax, vy = by - ay;
       var ileri = dx ? vx * dx : vy * dy; if (ileri <= 2) return;
       var yan = dx ? Math.abs(vy) : Math.abs(vx);
-      var d = ileri + yan * 2.2; if (d < ed) { ed = d; en = el; }
+      var d = ileri + yan * 2.2 + uz; if (d < ed) { ed = d; en = el; }
+      if (ayniKutu && d < id) { id = d; ic = el; icKutu = ayniKutu; }
     });
+    // basılan yönde aynı kutunun kırptığı satır varken kutunun dışındaki düğmeye geçilmez: önce liste biter
+    if (ic && !icKutu.contains(en)) en = ic;
     if (en) odakla(en);
   }
   function tikla() {

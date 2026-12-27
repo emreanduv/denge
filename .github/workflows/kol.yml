@@ -1,0 +1,25 @@
+name: Oyun kolu (G111)
+# Ürün yalnız oyun koluyla kullanılabiliyor mu: taklit kolla her ekran gezilir. Yalnız çekme isteğinde ve elle; mağazaya bir şey göndermez.
+on:
+  pull_request:
+    paths: ['www/**', 'araclar/testler/kol-*.cjs', 'araclar/oyun-kolu-deneme.cjs', '.github/workflows/kol.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kol-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright && npx playwright install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+      - run: node araclar/testler/kol-denetimi.cjs
+      - run: node araclar/oyun-kolu-deneme.cjs "$RUNNER_TEMP/kol"
+        if: always()
