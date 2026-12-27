@@ -83,14 +83,17 @@ def cift(b):
                 r = s.evaluate("""async ([x, y, ms]) => { const bas = () => document.elementFromPoint(x, y).closest('button')?.click(); const ilk = document.elementFromPoint(x, y).closest('button')?.id; bas(); const t = performance.now(); while (performance.now() - t < ms) await new Promise((r) => setTimeout(r, 4)); const hedef = document.elementFromPoint(x, y).closest('button')?.getAttribute('onclick'); bas(); await new Promise((r) => setTimeout(r, 60)); bas(); return [ilk, hedef]; }""", [x, y, ms]); s.wait_for_timeout(400)
                 h(r == ["altta", "doReset()"] and FOTO in (s.evaluate(OKU).get("_denge-foto.v1") or ""), f"[{en}x{by}, {dil}] {ms} ms arayla dokunuş silmedi {r}")
             s.evaluate("() => { closeModal(); }"); s.wait_for_timeout(500); s.evaluate("() => { resetAsk(); }"); s.wait_for_timeout(800); s.locator(SIL).click(); s.wait_for_timeout(700); h(not kalinti(s.evaluate(OKU), True), f"[{en}x{by}, {dil}] sonradan bilerek dokununca silindi"); ctx.close()
-def yarida(b):
-    """Uygulama yerel silme bitmeden kapanır: sonraki açılış dosyaları siler, kayda yazmaz; satın alım hiçbir an eksik kalmaz"""
+DOLDUR = """() => { let t = '', n = 1 << 22; while (n >= 1) { try { localStorage.setItem('denge.dolgu', t + 'x'.repeat(n)); t += 'x'.repeat(n); } catch (e) { n >>= 1; } } try { localStorage.setItem('_denge-sil', '1'); localStorage.removeItem('_denge-sil'); return false; } catch (e) { return true; } }"""
+def yarida(b, dolu=False):
+    """Uygulama yerel silme bitmeden kapanır: sonraki açılış dosyaları siler, kayda yazmaz; satın alım hiçbir an eksik kalmaz. dolu: depoda tek harflik yer yokken de"""
+    ad = "[yarıda, depo dolu] " if dolu else "[yarıda] "
     ctx, bil = baglam(b, True, True); bil["takili"] = True; s = ac(ctx); gir(s); s.wait_for_timeout(400)
     s.evaluate("""() => { window.iz = []; const a = Storage.prototype.setItem, r = Storage.prototype.removeItem, bak = () => { let f = 0; try { f = JSON.parse(localStorage.getItem('denge.v1')).full; } catch (e) {} iz.push(f === 1); }; Storage.prototype.removeItem = function (k) { r.call(this, k); bak(); }; resetAsk(); }""")
-    s.wait_for_timeout(800); s.locator(SIL).click(); s.wait_for_timeout(800); iz = s.evaluate("() => iz"); h(len(iz) > 5 and all(iz), f"[yarıda] satın alım her adımda duruyor ({len(iz)} adım)")
+    if dolu: h(s.evaluate(DOLDUR), ad + "depoda yer kalmadı")
+    s.wait_for_timeout(800); s.locator(SIL).click(); s.wait_for_timeout(800); iz = s.evaluate("() => iz"); h(len(iz) > 5 and all(iz), ad + f"satın alım her adımda duruyor ({len(iz)} adım)")
     n = bil["cagri"].count("geciciSil"); s.close(); bil["takili"] = False; s = ctx.new_page(); s.goto(ADRES); s.wait_for_timeout(1500); d = s.evaluate(OKU)
-    h(bil["cagri"].count("geciciSil") == n + 1 and bil["bitti"] == 1, "[yarıda] sonraki açılışta dosyalar silindi"); h(not kalinti(d, True), f"[yarıda] işaret kalktı, kayda yazılmadı {kalinti(d, True)}")
-    s.reload(); s.wait_for_timeout(1000); h(bil["cagri"].count("geciciSil") == n + 1, "[yarıda] bitince bir daha denenmez"); ctx.close()
+    h(bil["cagri"].count("geciciSil") == n + 1 and bil["bitti"] == 1, ad + "sonraki açılışta dosyalar silindi"); h(not kalinti(d, True), ad + f"işaret kalktı, kayda yazılmadı {kalinti(d, True)}")
+    s.reload(); s.wait_for_timeout(1000); h(bil["cagri"].count("geciciSil") == n + 1, ad + "bitince bir daha denenmez"); ctx.close()
 def sil(b, tam, kabuk, dil):
     ad = f"[{'mağaza' if kabuk else 'web'}, {'Tam Sürüm' if tam else 'satın almamış'}, {dil}] "
     ctx, bil = baglam(b, tam, kabuk, dil); s = ac(ctx); iki = ac(ctx); gir(iki); iki.evaluate("() => { window.eskiSayfa = 1; }"); gir(s); s.bring_to_front()
@@ -134,7 +137,7 @@ def hesap(b):
     h("GIZLI" not in json.dumps(s.evaluate(OKU)), "[hesap] cihazda da silindi"); ctx.close()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or ("/opt/pw-browsers/chromium" if os.path.exists("/opt/pw-browsers/chromium") else None))
-    for ad, f in (("mağaza", lambda: sil(b, True, True, "tr")), ("web", lambda: sil(b, False, False, "en")), ("hesap", lambda: hesap(b)), ("çift dokunuş", lambda: cift(b)), ("yarıda", lambda: yarida(b))):
+    for ad, f in (("mağaza", lambda: sil(b, True, True, "tr")), ("web", lambda: sil(b, False, False, "en")), ("hesap", lambda: hesap(b)), ("çift dokunuş", lambda: cift(b)), ("yarıda", lambda: yarida(b)), ("yarıda, depo dolu", lambda: yarida(b, True))):
         try: f()
         except Exception as e: h(False, f"{ad}: yarıda kaldı: {str(e).splitlines()[0]}")
     b.close()
