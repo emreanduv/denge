@@ -133,6 +133,8 @@ table.fm tr:nth-child(even) td{background:rgba(201,189,150,.22)}
  .devam{padding:8px 11px}
  .hero h1{font-size:28px}
 }
+/* oyun kolunun seçim çerçevesi: sarı halka koyu halkanın üstünde, krem kartta da koyu zeminde de görünür (yalnız kol bağlıyken) */
+html .kol-odak{box-shadow:0 0 0 9px rgba(10,16,24,.92)!important}
 </style>
 </head>
 <body>
@@ -987,6 +989,28 @@ render();initAI();const BULUT=initCloud();silmeyiBitir();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush();});
 </script>
 <script>/* Ekran uyanık kalsın (web) */(function(){var k=null;function al(){try{if(!k&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(x){k=x;x.addEventListener('release',function(){k=null;});}).catch(function(){});}catch(e){}}['pointerdown','keydown','touchend'].forEach(function(e){addEventListener(e,al,{passive:true});});document.addEventListener('visibilitychange',al);al();})();</script>
-<script src="oyun-kolu.js"></script><script src="uygulama-kolu.js" data-sekme="nav.side .nb"></script>
+<script src="oyun-kolu.js"></script>
+<script>/* Oyun kolunun Denge'ye özel ekleri (ortak çekirdekler değişmez). 1) Basınca ekran yeniden çizilir: seçim ilk düğmeye atlamaz, basılan düğmenin yenisinde kalır (silme düğmesi hariç).
+   2) Uzun pencere okunurken ✕ yukarıda kalır; ortak çekirdek yalnız ekrandaki düğmeyi bulduğundan kolda B, klavyede Esc pencereyi kapatmıyordu.
+   3) Çekirdek düğme ortalarına bakar: geniş düğme (Serbest Modda Başla) iki dar düğmenin arasında kalınca yukarı/aşağı onu atlıyordu. Atlanan satır varsa seçim oraya döner.
+   4) uygulama-kolu.js aynı satırdaki komşuya düzelttiği seçimi, tuş basılı kalınca bir kez daha kaydırıyordu; ikinci kayma geri alınır. */
+(()=>{const kapa=()=>{const m=document.getElementById("modal");if(m.classList.contains("hidden"))return false;closeModal();return true;};
+if(window.OyunKolu){const kur=OyunKolu.kur;OyunKolu.kur=o=>{const g=o.geriMenu,m=o.menu,i=o.ilk;let son=null,onceki=null,dikey=false,duzelen=null,atlanan=null;
+ const esler=x=>[...document.querySelectorAll(x.tagName)].filter(y=>y.id===x.id&&y.getAttribute("onclick")===x.getAttribute("onclick"));
+ const arada=(x,y)=>{const a=x.getBoundingClientRect(),b=y.getBoundingClientRect(),asagi=b.top>a.top;let en=null,ed=1e9;
+  document.querySelectorAll("button,a[href],select,input,[data-kol]").forEach(z=>{if(z===x||z===y||z.disabled||z.hasAttribute("aria-hidden")||z.contains(x)||x.contains(z)||z.contains(y)||y.contains(z))return;const r=z.getBoundingClientRect();
+   if(r.width<4||r.height<4||(asagi?r.top<a.bottom-2||r.bottom>b.top+2:r.bottom>a.top+2||r.top<b.bottom-2)||Math.min(a.right,r.right)-Math.max(a.left,r.left)<Math.min(a.width,r.width)*.4)return;
+   const u=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),d=asagi?r.top-a.bottom:a.top-r.bottom;if(u&&z.contains(u)&&d<ed){ed=d;en=z;}});return en;};
+ o.menu=()=>{const x=document.querySelector(".kol-odak");
+  if(x&&x===duzelen&&x.hasAttribute("aria-hidden")&&!x.hasAttribute("data-kol-kapali")){x.removeAttribute("aria-hidden");i();}
+  if(x&&onceki&&x!==onceki&&x!==duzelen&&dikey&&onceki.isConnected&&!x.hasAttribute("aria-hidden")){const z=arada(onceki,x);if(z){x.setAttribute("aria-hidden","true");atlanan={x,z};}}
+  duzelen=null;onceki=x;if(x&&(!son||son.x!==x))son={x,n:esler(x).indexOf(x)};
+  const p=[...navigator.getGamepads()].find(q=>q&&q.connected&&q.buttons.length),e=p?p.axes[1]||0:0;dikey=!!p&&(Math.abs(e)>.45||[12,13].some(k=>p.buttons[k]&&p.buttons[k].pressed));
+  const r=m();if(!r&&atlanan){atlanan.x.removeAttribute("aria-hidden");atlanan=null;}return r;};
+ o.ilk=()=>{const s=son,a=atlanan;son=atlanan=null;if(a){a.x.removeAttribute("aria-hidden");return duzelen=a.z;}
+  return duzelen=s&&!s.x.isConnected&&!/^(del|sil)/i.test(s.x.getAttribute("onclick")||"")&&esler(s.x)[s.n]||i();};
+ o.geriMenu=()=>kapa()||g();kur(o);};}
+addEventListener("keydown",e=>{if(e.code==="Escape"&&!e.defaultPrevented&&!e._oyunKolu&&!e.isComposing&&kapa())e.preventDefault();});})();</script>
+<script src="uygulama-kolu.js" data-sekme="nav.side .nb"></script>
 </body>
 </html>
