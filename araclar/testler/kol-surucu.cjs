@@ -29,14 +29,16 @@ async function ac(b, { boy = [1280, 800], dil = 'tr', kabuk = false, kol = true,
   s.kapat = () => c.close(); return s;
 }
 /* Kök içindeki basılabilen her öğeye yalnız yön tuşlarıyla gidilir; seçilen öğe gerçekten görünür olmalı. kok: seçici, atla: gidilmesi beklenmeyenler,
-   okuma: aynı düğme seçiliyken sayfa okunmak için kayabilir (bir kez görünür olması yeter), bilinen: varılamaması bilinen öğeler, yazılır ama hata sayılmaz */
-async function gez(s, kok, ad, { atla = '', enAz = 1, okuma = false, bilinen = '' } = {}) {
+   serbest: pencere arkasını kapatmaz, odak dışarı çıkabilir, okuma: aynı düğme seçiliyken sayfa okunmak için kayabilir (bir kez görünür olması yeter), bilinen: varılamaması bilinen öğeler, yazılır ama hata sayılmaz */
+async function gez(s, kok, ad, { atla = '', enAz = 1, okuma = false, serbest = false, bilinen = '' } = {}) {
   const oku = (i) => s.evaluate(([S, kok, atla, i, bilinen]) => {
     const l = [...document.querySelectorAll(kok)].flatMap((k) => [...k.querySelectorAll('*')]).filter((x) => { const t = getComputedStyle(x); if (!x.getClientRects().length || x.disabled || t.visibility === 'hidden' || t.pointerEvents === 'none' || atla && x.matches(atla)) return false; return x.matches(S) || t.cursor === 'pointer' && getComputedStyle(x.parentElement).cursor !== 'pointer' && !x.closest(S) && !x.querySelector(S) && (x.tagName !== 'INPUT' || true); });
     const o = document.querySelector('.kol-odak'), a = o && o.getBoundingClientRect(), t = l[i] && l[i].getBoundingClientRect(), u = a && document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, a.left + a.width / 2)), Math.min(innerHeight - 1, Math.max(0, a.top + a.height / 2)));
     return { et: l.map((x) => l.indexOf(x.closest('label'))), bil: l.map((x) => !!bilinen && x.matches(bilinen)), o: l.indexOf(o), gor: !!u && (u === o || o.contains(u)), dis: o && l.indexOf(o) < 0 ? (o.id || o.textContent.trim()).slice(0, 24) : '', ad: l.map((x) => (x.id + ' ' + (x.textContent || x.getAttribute('aria-label') || '')).trim().replace(/\s+/g, ' ').slice(0, 24) + (x.matches(S) ? '' : ' (kol tanımıyor)')), dx: a && t ? t.left + t.width / 2 - a.left - a.width / 2 : 0, dy: a && t ? t.top + t.height / 2 - a.top - a.height / 2 : 0 };
   }, [SEC, kok, atla, i, bilinen]);
-  await s.kare(4); const gez = new Set(), gizli = new Set(), gorulen = new Set(), dis = new Set(), say = async () => { const y = await oku(-1); if (y.o >= 0) { gez.add(y.o); (y.gor ? gorulen : gizli).add(y.o + ' ' + y.ad[y.o]); } else if (y.dis) dis.add(y.dis); return y; };
+  // ortak çekirdekler satırlarını (Tam Sürüm, bildirim) sonradan ekler: liste oturana dek beklenir
+  for (let i = 0, eski = -1; i < 12; i++) { await s.kare(4); const n = (await oku(-1)).ad.length; if (n === eski) break; eski = n; await s.waitForTimeout(350); }
+  const gez = new Set(), gizli = new Set(), gorulen = new Set(), dis = new Set(), say = async () => { const y = await oku(-1); if (y.o >= 0) { gez.add(y.o); (y.gor ? gorulen : gizli).add(y.o + ' ' + y.ad[y.o]); } else if (y.dis) dis.add(y.dis); return y; };
   const bas = async (t) => { await s.bas(t); return say(); }, ilk = await say(), ad0 = ilk.ad, n = ad0.length; let son = -2, ayni = 0;
   for (const t of ['asa', 'yuk']) for (let i = 0, ayni = 0, son = -2; i < n && ayni < 2 && gez.size < n; i++) { const y = await bas(t); ayni = y.o === son ? ayni + 1 : 0; son = y.o; }
   for (let i = 0; i < n; i++) for (let k = 0, gor = {}; k < 60 && !gez.has(i); k++) { const y = await oku(i), g = gor[y.o] = (gor[y.o] || 0) + 1; let dik = Math.abs(y.dy) > 12; if (g > 4) break; if (g % 2 === 0) dik = !dik; await bas(dik ? (y.dy > 0 ? 'asa' : 'yuk') : (y.dx > 0 ? 'sag' : 'sol')); }
@@ -46,13 +48,13 @@ async function gez(s, kok, ad, { atla = '', enAz = 1, okuma = false, bilinen = '
   const eksik = ad0.filter((_, i) => !gez.has(i) && ilk.bil[i]), kalan = ad0.filter((_, i) => !gez.has(i) && !ilk.bil[i]); if (okuma) for (const x of gorulen) gizli.delete(x);
   if (eksik.length) console.log('BİLİNEN ' + s.ad + ad + ': kolla varılamıyor: ' + eksik.join(' | '));
   h(n >= enAz && !kalan.length, s.ad + ad + ': ' + (n < enAz ? `yalnız ${n} düğme var, en az ${enAz} beklenir` : kalan.length ? `${n} düğmeden ${kalan.length} tanesine ulaşılamıyor: ` + kalan.slice(0, 12).join(' | ') : `${n} düğmenin hepsine gidildi`));
-  if (gizli.size) h(false, s.ad + ad + ': seçilince görünmeyen: ' + [...gizli].join(' | ')); if (dis.size) h(false, s.ad + ad + ': odak pencerenin dışına kaçtı: ' + [...dis].join(' | '));
+  if (gizli.size) h(false, s.ad + ad + ': seçilince görünmeyen: ' + [...gizli].join(' | ')); if (dis.size && !serbest) h(false, s.ad + ad + ': odak pencerenin dışına kaçtı: ' + [...dis].join(' | '));
 }
 // Seçiciye uyan ilk düğmeye yalnız yön tuşlarıyla gider; varınca true
-async function git(s, sec, enCok = 60) {
-  for (let i = 0, gor = {}; i < enCok; i++) {
+async function git(s, sec, enCok = 200) {
+  for (let i = 0, gor = {}, r = 1923; i < enCok; i++) {
     const y = await s.evaluate((sec) => { const o = document.querySelector('.kol-odak'), l = [...document.querySelectorAll(sec)].filter((x) => x.getClientRects().length); if (!l.length) return { yok: 1 }; if (o && l.includes(o)) return { tamam: 1 }; const a = o ? o.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, c = l[0].getBoundingClientRect(); return { dx: c.left + c.width / 2 - a.left - a.width / 2, dy: c.top + c.height / 2 - a.top - a.height / 2, iz: [a.left | 0, a.top | 0].join() }; }, sec);
-    if (y.tamam) return true; if (y.yok) return false; const g = gor[y.iz] = (gor[y.iz] || 0) + 1; let dik = Math.abs(y.dy) > 12; if (g % 2 === 0) dik = !dik; await s.bas(dik ? (y.dy > 0 ? 'asa' : 'yuk') : (y.dx > 0 ? 'sag' : 'sol'));
+    if (y.tamam) return true; if (y.yok) return false; const g = gor[y.iz] = (gor[y.iz] || 0) + 1; let dik = Math.abs(y.dy) > 12; if (g % 2 === 0) dik = !dik; r = (r * 1103515245 + 12345) % 2147483648; await s.bas(g > 4 ? ['asa', 'sag', 'yuk', 'sol'][(r >> 8) % 4] : dik ? (y.dy > 0 ? 'asa' : 'yuk') : (y.dx > 0 ? 'sag' : 'sol'));
   } return false;
 }
 const sec = async (s, q, ad) => { const v = await git(s, q); if (v) await s.bas('a'); await s.waitForTimeout(150); return h(v, s.ad + ad); };
