@@ -25,6 +25,8 @@ JS = r"""(kok) => {
   const tekil = (l) => l.filter((v, i) => l.findIndex((o) => o.join() === v.join()) === i).slice(0, 48);
   const bol = (s) => { const r = []; let d = 0, b = 0; for (let i = 0; i < s.length; i++) { if (s[i] === "(") d++; else if (s[i] === ")") d--; else if (s[i] === "," && !d) { r.push(s.slice(b, i)); b = i + 1; } } r.push(s.slice(b)); return r.map((x) => x.trim()); };
   const onb = new Map();
+  // Konumlu çocukları hangi kutu tutar (CSS kapsayan kutu): 2 = absolute ve fixed (transform, filter, contain…), 1 = yalnız absolute (position), 0 = hiçbiri
+  const tutanMi = (cs) => ["transform", "translate", "rotate", "scale", "perspective", "filter", "backdropFilter"].some((k) => cs[k] && cs[k] !== "none") || /transform|translate|rotate|scale|perspective|filter/.test(cs.willChange) || /paint|layout|strict|content/.test(cs.contain) || cs.contentVisibility === "auto" ? 2 : cs.position !== "static" ? 1 : 0;
   function bilgi(e) {   // öğenin kendi zemin katmanları (alttan üste), saydamlığı, resimli mi
     if (onb.has(e)) return onb.get(e);
     const cs = getComputedStyle(e), kat = [], c = renkler(cs.backgroundColor)[0]; let resim = false;
@@ -33,12 +35,24 @@ JS = r"""(kok) => {
       if (/gradient/.test(x)) kat.push(renkler(x));
       else if (/^url\(/.test(x) && !/^url\("data:image\/svg/.test(x)) resim = true;   // gömülü SVG yalnız ince süs örgüsü
     }
-    const b = { e, kat, kirpar: /^(HTML|BODY)$/.test(e.tagName) || cs.overflowX !== "visible" || cs.overflowY !== "visible", op: +cs.opacity, sabit: cs.position === "fixed", resim, dolu: kat.some((k) => k.every((r) => r[3] >= .99)) };
+    const b = { e, kat, kirpar: /^(HTML|BODY)$/.test(e.tagName) || cs.overflowX !== "visible" || cs.overflowY !== "visible", op: +cs.opacity, sabit: cs.position === "fixed", konum: cs.position, tutan: tutanMi(cs), resim, dolu: kat.some((k) => k.every((r) => r[3] >= .99)) };
     onb.set(e, b); return b;
   }
   const gorunur = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === "none" || +s.opacity === 0) return false; } return getComputedStyle(e).visibility !== "hidden"; };
   // Üst öğenin zemini, yazı onun kutusundan taşıyorsa (çubuğun altındaki etiket) yazının altında değildir; kaydırılan/kırpan kutudan yazı taşamaz
   const altinda = (b, r) => { const q = b.e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return b.kirpar || (x >= q.left - 1 && x <= q.right + 1 && y >= q.top - 1 && y <= q.bottom + 1) ? b : { ...b, kat: [], dolu: false, resim: false }; };
+  // Öğeden köke zemin katmanları. Kaydırılan kutunun dışında kalmış yazı, kutunun durduğu yerde okunur: kutudan yukarısına kutunun yeriyle bakılır
+  // Konumlu (absolute, fixed) öğe, kendisini tutmayan kutudan taşar: o kutu yazıyı ne kırpar ne de altında sayılır (yalnız gerçekten üstündeyse)
+  const katmanlar = (el, r) => {
+    const l = []; let q = r, ara = 0, bas = 0;   // ara: kapsayan kutusu henüz geçilmemiş öğe (1 absolute, 2 fixed), bas: onun sırası
+    for (let e = el; e; e = e.parentElement) {
+      let b = bilgi(e); if (ara && b.tutan >= ara) { if (ara === 2) l[bas] = { ...l[bas], sabit: false }; ara = 0; }   // transform'lu kutudaki fixed ekrana değil kutuya bağlıdır
+      if (ara && b.kirpar && !/^(HTML|BODY)$/.test(e.tagName)) b = { ...b, kirpar: false };
+      l.push(altinda(b, q)); if (b.kirpar) q = e.getBoundingClientRect();
+      if (!ara) { ara = b.konum === "absolute" ? 1 : b.konum === "fixed" ? 2 : 0; bas = l.length - 1; }
+    }
+    return l;
+  };
   // Ekranı kaplayan pencere perdesi açıkken yalnız pencerenin içi görünür; arkadaki ekran kendi adımında ölçülür
   const perde = [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * .95 && r.height >= innerHeight * .95 && getComputedStyle(e).position === "fixed" && bilgi(e).kat.length && gorunur(e); }).pop();
   function ciftler(zincir, y) {   // [yazı, zemin] renk çiftleri: her katmanın her rengi, üst üste
@@ -60,8 +74,7 @@ JS = r"""(kok) => {
       if (el.contains(c)) continue;
       const en = Math.min(r.right, q.right) - Math.max(r.left, q.left), boy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
       if (en <= 0 || boy <= 0 || en * boy < r.width * r.height * .25) continue;
-      let dolu = false; for (let e = el; e && !e.contains(c); e = e.parentElement) if (altinda(bilgi(e), r).dolu) { dolu = true; break; }
-      if (!dolu) return true;
+      if (!katmanlar(el, r).some((b) => b.dolu && !b.e.contains(c))) return true;
     }
     return false;
   }
@@ -76,7 +89,7 @@ JS = r"""(kok) => {
     if (!y) { sorun.push({ ...k, oran: 0, zemin: "yazı rengi çözülemedi" }); return; }
     if (y[3] === 0) return;
     olculen++;
-    const zincir = []; for (let e = el; e; e = e.parentElement) zincir.unshift(altinda(bilgi(e), r));
+    const zincir = katmanlar(el, r).reverse();
     if (cizimUstu(el, r) || zincir.some((b, i) => b.resim && !zincir.slice(i + 1).some((x) => x.dolu))) {
       const op = zincir.reduce((o, b) => o * b.op, 1); el.setAttribute("data-okz", piksel.length); piksel.push({ ...k, y: [y[0], y[1], y[2], y[3] * op] }); return;
     }
@@ -242,15 +255,40 @@ def gunler(o, b):
         ctx, pg, js, ilk = sayfa(o, b, z + ":00+03:00"); ilk(); js("startFree(); go('ov')"); o.olc(pg, "gün: " + ad, 20, "#app " + sart); js("go('meals')"); o.olc(pg, f"gün: {ad}, öğünler", 12, "main .empty"); ctx.close()
 
 
+def olcum_sinamasi():
+    """Yazı gerçekte üstünde durduğu zeminle mi ölçülüyor: kaydırılan listenin dışında kalan yazı kartında, kutudan taşan konumlu yazı arkadaki sayfada."""
+    liste = "<div style='background:#f2ecd6;height:100px'><div style='overflow:auto;height:100px'><p style='margin:300px 0 0;color:%s'>deneme</p></div></div>"
+    tasan = "<div style='%s'><div style='background:#f2ecd6;overflow:auto;height:100px;%s'><p style='position:%s;top:300px;left:0;margin:0;color:%s'>deneme</p></div></div>"
+    koyu, krem, kutu = "#222", "#f2ecd6", "position:relative"
+    ornek = [(liste % koyu, 0), (liste % krem, 1)]
+    for ust, ic, konum, tutar in (("", "", "absolute", False), (kutu, "", "absolute", False), ("", kutu, "absolute", True), ("", "transform:translateX(0)", "absolute", True),
+                                  ("", "transform:translateX(0)", "fixed", True)):   # tutar: kaydırılan kutu yazıyı tutuyor mu
+        ornek += [(tasan % (ust, ic, konum, koyu), 0 if tutar else 1), (tasan % (ust, ic, konum, krem), 1 if tutar else 0)]
+    ornek += [(tasan % ("", kutu, "fixed", renk), 1) for renk in (koyu, krem)]   # ekrana bağlı, zeminsiz yazı her şeyin üstüne gelebilir: iki renk de bulgu
+    with sync_playwright() as p:
+        b = tarayici(p); pg = b.new_page(viewport={"width": 390, "height": 844}); yanlis = []
+        for html, beklenen in ornek:
+            pg.set_content("<body style='margin:0;background:#101418'>" + html); n = len(pg.evaluate(JS, None)["sorun"])
+            if n != beklenen: yanlis.append(f"{n} bulgu, beklenen {beklenen}: {html}")
+        b.close()
+    for y in yanlis: print("  ", y)
+    return not yanlis
+
+
+def tarayici(p):
+    yol = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"); return p.chromium.launch(**({"executable_path": yol} if os.path.isfile(yol) else {}))
+
+
 def kos(is_):
     o = Olcum(*is_)
     with sync_playwright() as p:
-        yol = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"); b = p.chromium.launch(**({"executable_path": yol} if os.path.isfile(yol) else {}))
+        b = tarayici(p)
         ana(o, b); magaza(o, b); gunler(o, b); b.close()
     return o
 
 
 if __name__ == "__main__":
+    if not olcum_sinamasi(): print("okunurluk: ÖLÇÜM BOZUK, yazı yanlış zeminle karşılaştırılıyor"); sys.exit(1)
     class Sessiz(SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Sessiz, directory=WWW)); threading.Thread(target=srv.serve_forever, daemon=True).start()
